@@ -1,0 +1,3642 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Gemelo Digital 3D + RA (Hiro) - Sedimentación (McCabe Cap. 7, 28 y 29)</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js para curvas de ingeniería -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Three.js & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #06b6d4; }
+
+    input[type="range"].cad-range { -webkit-appearance: none; background: transparent; }
+    input[type="range"].cad-range::-webkit-slider-runnable-track {
+      height: 5px; background: #334155; border-radius: 999px;
+    }
+    input[type="range"].cad-range::-webkit-slider-thumb {
+      -webkit-appearance: none; height: 15px; width: 15px; border-radius: 50%;
+      background: #06b6d4; cursor: pointer; margin-top: -5px;
+      box-shadow: 0 0 8px rgba(6, 182, 212, 0.7);
+    }
+
+    .cad-dimension-label {
+      position: absolute; pointer-events: none; transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(6, 182, 212, 0.75);
+      color: #e0f2fe; font-family: 'JetBrains Mono', monospace; font-size: 11px;
+      padding: 2px 7px; border-radius: 5px; white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7); z-index: 15;
+    }
+    .cad-dimension-label.warm { border-color: rgba(245, 158, 11, 0.85); color: #fef3c7; }
+  </style>
+  <!-- [PWA] App instalable -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Sedimentación RA" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased">
+
+  <!-- BARRA SUPERIOR -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-lg">
+    <div class="max-w-screen-2xl mx-auto px-4 py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+      <div class="flex items-center gap-3">
+        <div class="bg-gradient-to-br from-cyan-500 to-blue-600 p-2 rounded-xl shadow-inner">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight">Gemelo Digital 3D CAD — Sedimentación Industrial</h1>
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              McCabe Cap. 7, 28 & 29 • Monodisperso & Polidisperso (PSD)
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">Medio continuo volumétrico • Tamizado Cap. 28 (Ds, Dw, Dv) • Trayectorias 3D confinadas • Balance de materia</p>
+        </div>
+      </div>
+
+      <!-- SELECTOR DE EQUIPOS -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btn-eq-1" onclick="selectEquipment(1)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-600 text-white border border-cyan-400 shadow transition">
+          1. Clarificador Continuo
+        </button>
+        <button id="btn-eq-2" onclick="selectEquipment(2)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          2. Batch Cónico (Kynch)
+        </button>
+        <button id="btn-eq-3" onclick="selectEquipment(3)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          3. Centrífuga Decanter
+        </button>
+        <button onclick="loadValidationExample()" class="ml-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white shadow transition">
+          📘 Ejemplo McCabe
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <div class="max-w-screen-2xl mx-auto flex flex-col lg:flex-row min-h-[calc(100vh-64px)]">
+
+    <!-- PANEL IZQUIERDO: PARÁMETROS -->
+    <aside class="w-full lg:w-80 xl:w-96 bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800 p-4 shrink-0 space-y-3.5 overflow-y-auto lg:max-h-[calc(100vh-64px)]">
+
+      <!-- 1. Fase Dispersa (Monodispersa / Polidispersa Cap. 28) -->
+      <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            1. Fase Dispersa (Sólido)
+          </h2>
+          <span id="badge-regimen" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+            Stokes
+          </span>
+        </div>
+
+        <!-- Selector Monodispersa vs Polidispersa -->
+        <div class="grid grid-cols-2 gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800 text-[11px]">
+          <button id="btn-mode-mono" onclick="setParticleMode('mono')" class="py-1 px-2 rounded-md font-bold bg-amber-500 text-slate-950 transition">
+            Partícula Única
+          </button>
+          <button id="btn-mode-poly" onclick="setParticleMode('poly')" class="py-1 px-2 rounded-md font-semibold text-slate-400 hover:text-white transition">
+            Polidispersa (PSD)
+          </button>
+        </div>
+
+        <!-- Controles Monodisperso -->
+        <div id="mono-dp-box">
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Diámetro de partícula (Dp)</span>
+            <strong id="lbl_Dp" class="font-mono text-cyan-400">100 µm</strong>
+          </div>
+          <input type="range" id="range_Dp" min="1" max="1500" step="1" value="100" class="w-full cad-range" oninput="syncInputs('Dp', this.value)" />
+          <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-0.5">
+            <span>1 µm</span><span>1500 µm</span>
+          </div>
+        </div>
+
+        <!-- Controles Polidisperso (Cap. 28) -->
+        <div id="poly-psd-box" class="hidden space-y-2 bg-slate-900/90 border border-amber-500/30 rounded-lg p-2.5">
+          <div>
+            <label class="block text-[10px] text-amber-300 font-semibold mb-1">Distribución Granulométrica (Tamizado)</label>
+            <select id="sel_psd_preset" onchange="cambiarPsdPreset(this.value)" class="w-full rounded bg-slate-950 border border-slate-700 text-[11px] px-2 py-1 text-slate-200 outline-none focus:border-amber-400">
+              <option value="matlab_std">Ejemplo MATLAB (50, 100, 200 µm)</option>
+              <option value="arena_amplia">Arena Amplia (40, 90, 180, 350 µm)</option>
+              <option value="finos_mix">Suspensión Fina-Media (15, 45, 95, 160 µm)</option>
+              <option value="bimodal">Bimodal Finos/Gruesos (25 µm [40%] + 250 µm [60%])</option>
+              <option value="custom">Personalizada (Editar vectores Dpi / xi)</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
+            <div>
+              <label class="text-slate-400 block mb-0.5">Dpi [µm] (comas)</label>
+              <input id="inp_psd_dpi" type="text" value="50, 100, 200" onchange="applyCustomPsd()" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-cyan-300 outline-none focus:border-cyan-500" />
+            </div>
+            <div>
+              <label class="text-slate-400 block mb-0.5">Fracción xi (Σ=1)</label>
+              <input id="inp_psd_xi" type="text" value="0.20, 0.50, 0.30" onchange="applyCustomPsd()" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-amber-300 outline-none focus:border-amber-500" />
+            </div>
+          </div>
+
+          <!-- Tabla resumen por fracción -->
+          <div id="psd-fractions-table" class="text-[10px] font-mono space-y-1 pt-1 border-t border-slate-800 max-h-28 overflow-y-auto"></div>
+
+          <!-- Diámetros característicos Cap. 28 -->
+          <div class="grid grid-cols-3 gap-1 pt-1 border-t border-slate-800 text-[10px] font-mono text-center">
+            <div class="bg-slate-950 rounded p-1">
+              <span class="text-slate-400 block">Sauter Ds</span>
+              <strong id="lbl_Ds" class="text-emerald-300">95.2 µm</strong>
+            </div>
+            <div class="bg-slate-950 rounded p-1">
+              <span class="text-slate-400 block">Másico Dw</span>
+              <strong id="lbl_Dw" class="text-cyan-300">120.0 µm</strong>
+            </div>
+            <div class="bg-slate-950 rounded p-1">
+              <span class="text-slate-400 block">Volumen Dv</span>
+              <strong id="lbl_Dv" class="text-amber-300">81.6 µm</strong>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Densidad sólido (ρp)</span>
+            <strong id="lbl_rhop" class="font-mono text-amber-300">2650 kg/m³</strong>
+          </div>
+          <input type="range" id="range_rhop" min="1050" max="7500" step="50" value="2650" class="w-full cad-range" oninput="syncInputs('rhop', this.value)" />
+          <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-0.5">
+            <span>1050 kg/m³</span><span>7500 kg/m³</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Esfericidad (Φs)</span>
+            <strong id="lbl_phis" class="font-mono text-emerald-300">1.00 (Esfera)</strong>
+          </div>
+          <input type="range" id="range_phis" min="0.40" max="1.00" step="0.02" value="1.00" class="w-full cad-range" oninput="syncInputs('phis', this.value)" />
+          <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-0.5">
+            <span>0.40</span><span>1.00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Fase Continua -->
+      <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+          <span id="fluid-color-dot" class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+          2. Fase Continua (Fluido)
+        </h2>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Fluido Base</label>
+          <select id="sel_fluido" onchange="cambiarFluidoPreset(this.value)" class="w-full rounded-lg bg-slate-900 border border-slate-700 text-xs px-2.5 py-1.5 text-slate-200 focus:border-cyan-500 outline-none">
+            <option value="agua20">Agua a 20 °C (ρf=998 kg/m³, μ=1.00 cP)</option>
+            <option value="agua40">Agua Tibia 40 °C (ρf=992 kg/m³, μ=0.65 cP)</option>
+            <option value="aceite">Aceite Ligero (ρf=880 kg/m³, μ=15.0 cP)</option>
+            <option value="glicerina">Solución Viscosa (ρf=1120 kg/m³, μ=45.0 cP)</option>
+          </select>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Viscosidad dinámica (μ)</span>
+            <strong id="lbl_mu" class="font-mono text-sky-300">1.00 cP</strong>
+          </div>
+          <input type="range" id="range_mu" min="0.5" max="60" step="0.5" value="1.0" class="w-full cad-range" oninput="syncInputs('mu', this.value)" />
+          <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-0.5">
+            <span>0.5 cP</span><span>60.0 cP</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Operación del Equipo & Motor de Colisiones -->
+      <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          3. Operación & Flujo Sólidos (Q·Cv)
+        </h2>
+
+        <div id="ctrl-cv-box">
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Fracción sólidos (Cv)</span>
+            <strong id="lbl_Cv" class="font-mono text-emerald-300">0.05 (5% vol)</strong>
+          </div>
+          <input type="range" id="range_Cv" min="0" max="45" step="1" value="5" class="w-full cad-range" oninput="syncInputs('Cv', this.value)" />
+          <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-0.5">
+            <span>0% vol</span><span>45% vol</span>
+          </div>
+        </div>
+
+        <div id="ctrl-q-box" class="space-y-2">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300">Caudal Alimentación (Q)</span>
+              <strong id="lbl_Q" class="font-mono text-cyan-300">80 m³/h</strong>
+            </div>
+            <input type="range" id="range_Q" min="10" max="250" step="5" value="80" class="w-full cad-range" oninput="syncInputs('Q', this.value)" />
+            <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-0.5">
+              <span>10 m³/h</span><span>250 m³/h</span>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300">Relación Purga Lodos (Qu / Q)</span>
+              <strong id="lbl_Qu_pct" class="font-mono text-amber-300">15% (12.0 m³/h)</strong>
+            </div>
+            <input type="range" id="range_Qu" min="5" max="40" step="1" value="15" class="w-full cad-range" oninput="syncInputs('Qu', this.value)" />
+            <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-0.5">
+              <span>5%</span><span>40%</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="ctrl-rpm-box" class="hidden">
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Velocidad Angular Rotor</span>
+            <strong id="lbl_rpm" class="font-mono text-amber-300">3000 RPM</strong>
+          </div>
+          <input type="range" id="range_rpm" min="500" max="5000" step="100" value="3000" class="w-full cad-range" oninput="syncInputs('rpm', this.value)" />
+          <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-0.5">
+            <span>500 RPM</span><span>5000 RPM</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1 border-t border-slate-800/80 text-xs">
+          <label class="flex items-center gap-2 cursor-pointer text-slate-300">
+            <input type="checkbox" id="chk-collisions" checked onchange="state.collisionsEnabled = this.checked" class="rounded bg-slate-800 border-slate-600 text-cyan-500 focus:ring-0" />
+            <span>Choques Partícula-Partícula</span>
+          </label>
+          <span id="lbl-collision-count" class="font-mono text-[10px] text-amber-300">0 choques/s</span>
+        </div>
+      </div>
+
+      <!-- ACCIONES RÁPIDAS -->
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="btn-reset-batch" onclick="resetParticlesAndSludge()" class="py-2.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition">
+          🔄 Reiniciar Flujo
+        </button>
+        <button onclick="flyCameraTo('iso')" class="py-2.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-cyan-300 border border-slate-700 transition">
+          🎥 Centrar 3D
+        </button>
+      </div>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL -->
+    <main class="flex-1 p-4 space-y-4 overflow-x-hidden">
+
+      <!-- BARRA CAD SUPERIOR -->
+      <div class="bg-slate-900 rounded-xl border border-slate-800 p-3.5 shadow-lg space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+          <div class="flex items-center gap-2">
+            <span id="status-badge" class="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              ✓ OPERACIÓN ESTABLE
+            </span>
+            <p id="eq-subtitle" class="text-xs sm:text-sm text-slate-200 font-medium">
+              Clarificador Continuo (H_real = 3.0 m) — Alimentación continua en 10 boquillas • Rebose físico por canaleta Qe
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-pause" onclick="togglePause()" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md transition flex items-center gap-1.5">
+              <span>⏸ PAUSAR</span>
+            </button>
+
+            <div class="flex bg-slate-950 p-1 rounded-lg border border-slate-700 text-xs">
+              <button id="btnViewSolid" onclick="setRenderMode('solid')" class="px-2.5 py-1 rounded-md font-medium bg-cyan-600 text-white transition">Sólido</button>
+              <button id="btnViewXray" onclick="setRenderMode('xray')" class="px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-white transition">Rayos X</button>
+              <button id="btnViewBlueprint" onclick="setRenderMode('blueprint')" class="px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-white transition">Blueprint</button>
+            </div>
+
+            <button id="btnToggleFluid" onclick="toggleFluidVisual()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white border border-sky-400 shadow transition">
+              Fluido: ON
+            </button>
+
+            <button id="btnToggleTrails" onclick="toggleTrajectories()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              Trayectorias: OFF
+            </button>
+
+            <button id="btnToggleDims" onclick="toggleDimensions()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/40 transition">
+              Cotas: ON
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 text-xs">
+          <div class="lg:col-span-3 bg-slate-950/90 border border-slate-800 rounded-lg p-2.5">
+            <div class="flex justify-between mb-1">
+              <span class="text-cyan-300 font-semibold">✂️ Corte Transversal</span>
+              <span id="valClip" class="font-mono font-bold text-white">0%</span>
+            </div>
+            <input id="inputClip" type="range" min="0" max="80" step="1" value="0" class="w-full cad-range" oninput="updateClipping(parseInt(this.value))">
+            <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-0.5">
+              <span>0%</span><span>80%</span>
+            </div>
+          </div>
+
+          <div class="lg:col-span-3 bg-slate-950/90 border border-slate-800 rounded-lg p-2.5">
+            <div class="flex justify-between mb-1">
+              <span class="text-amber-300 font-semibold">💥 Vista Explosionada</span>
+              <span id="valExplode" class="font-mono font-bold text-white">0%</span>
+            </div>
+            <input id="inputExplode" type="range" min="0" max="100" step="1" value="0" class="w-full cad-range" oninput="updateExplode(parseInt(this.value))">
+            <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-0.5">
+              <span>0%</span><span>100%</span>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 bg-slate-950/90 border border-cyan-500/40 rounded-lg p-2.5 flex flex-col justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <span class="text-cyan-300 font-semibold">⏱️ Reloj Físico: <strong id="lbl-sim-clock" class="font-mono text-white">00:00.0 s</strong></span>
+              <span id="valTimeScale" class="font-mono font-bold text-emerald-400">1.0x (Tiempo Real)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="inputTimeScale" type="range" min="0.5" max="100" step="0.5" value="1.0" class="flex-1 cad-range" oninput="updateTimeScale(parseFloat(this.value))">
+              <div class="flex gap-1">
+                <button onclick="setQuickTimeScale(1)" class="px-1.5 py-0.5 rounded bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 border border-emerald-500/40 font-mono text-[10px]">1x</button>
+                <button onclick="setQuickTimeScale(10)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-[10px]">10x</button>
+                <button onclick="setQuickTimeScale(50)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-[10px]">50x</button>
+                <button onclick="setQuickTimeScale(100)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-[10px]">100x</button>
+              </div>
+            </div>
+            <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-0.5 pr-24">
+              <span>0.5x</span><span>100x</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="alert-banner" class="hidden bg-amber-500/15 border border-amber-500/50 text-amber-200 px-3 py-2 rounded-lg text-xs"></div>
+      </div>
+
+      <!-- VISOR 3D + PANEL DERECHO -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+        <!-- VISOR 3D -->
+        <div class="xl:col-span-8 bg-[#090d16] rounded-xl border border-slate-800 overflow-hidden relative flex flex-col h-[560px] sm:h-[630px] shadow-2xl">
+          <div id="canvasContainer" class="relative flex-1 w-full h-full overflow-hidden cursor-grab active:cursor-grabbing">
+            <div id="dimLabelsContainer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+            <!-- Leyenda de Flujos y Partículas -->
+            <div class="absolute top-3 left-3 bg-slate-950/85 backdrop-blur-md border border-slate-800 rounded-lg p-2.5 text-[11px] space-y-1 pointer-events-none">
+              <div class="font-bold text-slate-200 border-b border-slate-800 pb-1">
+                Partículas Activas: <span id="lbl-active-particles" class="font-mono text-cyan-400">0 / 600</span>
+              </div>
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span><span class="text-slate-300">Entrada boquillas / Aceleración u(t)</span></div>
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span><span class="text-slate-300">Caída estacionaria (escala ∝ Dpᵢ)</span></div>
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span><span class="text-slate-300">Rebose → canaleta perimetral y tubo Qe</span></div>
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-700"></span><span class="text-slate-300">Lodo barrido → tubería purga Qu</span></div>
+              <div class="flex items-center gap-2"><span id="legend-fluid-swatch" class="w-2.5 h-2.5 rounded-sm bg-sky-500/70 border border-sky-300"></span><span id="legend-fluid-name" class="text-sky-200">Medio continuo: Agua 20 °C</span></div>
+            </div>
+
+            <!-- Botones de Cámara -->
+            <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+              <div class="hidden sm:block bg-slate-950/85 backdrop-blur border border-slate-800 rounded-lg px-2.5 py-1 text-[11px] text-slate-400">
+                🖱️ Arrastra: Rotar 360° • Rueda: Zoom • Clic en pieza: Inspeccionar
+              </div>
+              <div class="flex flex-wrap gap-1.5 pointer-events-auto ml-auto">
+                <button onclick="flyCameraTo('iso')" class="px-2.5 py-1 rounded-md bg-slate-900/95 hover:bg-cyan-600 text-[11px] font-medium text-slate-200 border border-slate-700 transition">Isométrica 3D</button>
+                <button onclick="flyCameraTo('side')" class="px-2.5 py-1 rounded-md bg-slate-900/95 hover:bg-cyan-600 text-[11px] font-medium text-slate-200 border border-slate-700 transition">Vista Lateral</button>
+                <button onclick="flyCameraTo('top')" class="px-2.5 py-1 rounded-md bg-slate-900/95 hover:bg-cyan-600 text-[11px] font-medium text-slate-200 border border-slate-700 transition">Planta Superior</button>
+                <button onclick="flyCameraTo('detail')" class="px-2.5 py-1 rounded-md bg-slate-900/95 hover:bg-cyan-600 text-[11px] font-medium text-slate-200 border border-slate-700 transition">Zoom Canaleta Qe</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL DERECHO -->
+        <div class="xl:col-span-4 flex flex-col gap-3.5">
+
+          <!-- Telemetría McCabe -->
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 shadow-xl space-y-2.5">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+              <h3 id="telemetry-header" class="text-xs font-bold uppercase tracking-wider text-cyan-400">Telemetría Hidrodinámica (Cap. 7)</h3>
+              <span id="lbl-k-val" class="font-mono text-xs font-bold text-slate-200">K = 2.53</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-slate-950 p-2 rounded-lg border border-slate-800">
+                <span id="lbl-kpi1" class="text-[10px] text-slate-400 block">Velocidad Real (us)</span>
+                <strong id="kpi-us" class="font-mono text-xs sm:text-sm text-emerald-300">7.18e-3 m/s</strong>
+              </div>
+              <div class="bg-slate-950 p-2 rounded-lg border border-slate-800">
+                <span id="lbl-kpi2" class="text-[10px] text-slate-400 block">Eficiencia Captación (η)</span>
+                <strong id="kpi-tsed" class="font-mono text-xs sm:text-sm text-emerald-300">100.0 %</strong>
+              </div>
+              <div class="bg-slate-950 p-2 rounded-lg border border-slate-800">
+                <span id="lbl-kpi3" class="text-[10px] text-slate-400 block">Reynolds (Rep) / CD</span>
+                <strong id="kpi-re" class="font-mono text-xs text-white">0.90 | 26.69</strong>
+              </div>
+              <div class="bg-slate-950 p-2 rounded-lg border border-slate-800">
+                <span id="lbl-kpi4" class="text-[10px] text-slate-400 block">Caudales Qe / Qu</span>
+                <strong id="kpi-d4" class="font-mono text-xs text-cyan-300">68.0 / 12.0 m³/h</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL: BALANCE DE MATERIA Y CONCENTRACIONES -->
+          <div id="panel-mass-balance" class="bg-slate-900 border border-emerald-500/30 rounded-xl p-3.5 shadow-xl space-y-2">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Balance de Materia & Concentraciones</h3>
+              <span id="mb-closure-badge" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                Δṁ = 0.0 kg/h
+              </span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-[11px] font-mono text-left border-collapse">
+                <thead>
+                  <tr class="text-slate-400 border-b border-slate-800 text-[10px]">
+                    <th class="py-1 pr-1">Corriente</th>
+                    <th class="py-1 px-1 text-right">ṁ Total</th>
+                    <th class="py-1 px-1 text-right">ṁ Sólido</th>
+                    <th class="py-1 pl-1 text-right">Conc. (Cm / Cv)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/70">
+                  <tr>
+                    <td class="py-1.5 pr-1 font-sans font-semibold text-cyan-300">Alim. (Q)</td>
+                    <td id="mb-in-tot" class="py-1.5 px-1 text-right text-slate-200">86,448 kg/h</td>
+                    <td id="mb-in-sol" class="py-1.5 px-1 text-right text-amber-300">10,600 kg/h</td>
+                    <td id="mb-in-conc" class="py-1.5 pl-1 text-right text-slate-300">132.5 g/L (5%)</td>
+                  </tr>
+                  <tr>
+                    <td class="py-1.5 pr-1 font-sans font-semibold text-sky-300">Rebose (Qe)</td>
+                    <td id="mb-eff-tot" class="py-1.5 px-1 text-right text-slate-200">67,864 kg/h</td>
+                    <td id="mb-eff-sol" class="py-1.5 px-1 text-right text-rose-300">0 kg/h</td>
+                    <td id="mb-eff-conc" class="py-1.5 pl-1 text-right text-sky-300">0.0 g/L (0.0%)</td>
+                  </tr>
+                  <tr>
+                    <td class="py-1.5 pr-1 font-sans font-semibold text-amber-400">Lodos (Qu)</td>
+                    <td id="mb-und-tot" class="py-1.5 px-1 text-right text-slate-200">18,584 kg/h</td>
+                    <td id="mb-und-sol" class="py-1.5 px-1 text-right text-emerald-300">10,600 kg/h</td>
+                    <td id="mb-und-conc" class="py-1.5 pl-1 text-right text-amber-300">883.3 g/L (33.3%)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-800/80 font-mono">
+              <span>Densidad pulpa ρm: <strong id="mb-rhom" class="text-slate-200">1080.6 kg/m³</strong></span>
+              <span>Flujo agua (ṁL): <strong id="mb-liq-tot" class="text-sky-300">75,848 kg/h</strong></span>
+            </div>
+          </div>
+
+          <!-- Inspector de Piezas 3D + Gráfica -->
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 shadow-xl flex-1 flex flex-col justify-between space-y-2.5">
+            <div>
+              <div class="flex items-center justify-between border-b border-slate-800 pb-1.5 mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Inspector de Pieza 3D</span>
+                <span class="text-[10px] font-mono text-slate-400">Clic en componente</span>
+              </div>
+              <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5 mb-2">
+                <div id="insp-title" class="text-xs sm:text-sm font-bold text-white">Medio Continuo Volumétrico y Rebose Qe</div>
+                <div id="insp-sub" class="text-[10.5px] font-mono text-cyan-400 mt-0.5">Color por fluido base • Turbidez por Cv</div>
+              </div>
+              <p id="insp-desc" class="text-[11px] text-slate-300 leading-relaxed bg-slate-800/50 p-2 rounded-lg border border-slate-700/60">
+                Activa "Polidispersa (PSD)" para observar cómo las partículas gruesas caen rápidamente al fondo mientras las partículas finas son clasificadas hacia la canaleta de rebose Qe.
+              </p>
+            </div>
+
+            <!-- Selector de Gráfica de Ingeniería -->
+            <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
+              <div class="flex items-center justify-between mb-1">
+                <span id="chart-title" class="text-[11px] font-semibold text-slate-300">Eficiencia de Captación (%) vs Diámetro Dp</span>
+                <div class="flex gap-1">
+                  <button id="btn-tab-eff" onclick="switchChartTab('eff')" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-600 text-white">Eficiencia</button>
+                  <button id="btn-tab-ut" onclick="switchChartTab('ut')" class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-400">u(t)</button>
+                </div>
+              </div>
+              <div class="relative h-24 w-full">
+                <canvas id="chartTransient"></canvas>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ESTADO Y MOTOR FÍSICO (McCABE CAP. 7, 28, 29 - FIDELIDAD MATLAB)
+    // =========================================================================
+    const H_REAL_M = 3.0;
+    const H_3D_U = 2.05;
+    const M_TO_3D = H_3D_U / H_REAL_M;
+    const N_MAX_PARTICLES = 600;
+    const TRAIL_MAX_LEN = 16;
+
+    const FLUID_PRESETS = {
+      agua20: { rho_f: 998, mu: 1.0, hex: 0x0ea5e9, cssDot: 'bg-sky-400', label: 'Agua 20 °C' },
+      agua40: { rho_f: 992, mu: 0.65, hex: 0x38bdf8, cssDot: 'bg-cyan-400', label: 'Agua Tibia 40 °C' },
+      aceite: { rho_f: 880, mu: 15.0, hex: 0xd97706, cssDot: 'bg-amber-500', label: 'Aceite Ligero' },
+      glicerina: { rho_f: 1120, mu: 45.0, hex: 0x0d9488, cssDot: 'bg-teal-400', label: 'Solución Viscosa' }
+    };
+
+    const PSD_PRESETS = {
+      matlab_std: { Dpi: [50, 100, 200], xi: [0.20, 0.50, 0.30] },
+      arena_amplia: { Dpi: [40, 90, 180, 350], xi: [0.15, 0.35, 0.35, 0.15] },
+      finos_mix: { Dpi: [15, 45, 95, 160], xi: [0.25, 0.35, 0.25, 0.15] },
+      bimodal: { Dpi: [25, 250], xi: [0.40, 0.60] }
+    };
+
+    const state = {
+      equipo: 1,
+      particleMode: 'mono', // 'mono' | 'poly'
+      psdPreset: 'matlab_std',
+      psdFractions: [
+        { Dp_um: 50, xi: 0.20 },
+        { Dp_um: 100, xi: 0.50 },
+        { Dp_um: 200, xi: 0.30 }
+      ],
+      phi_s: 1.0,
+      paused: false,
+      collisionsEnabled: true,
+      showTrajectories: false,
+      showFluidVisual: true,
+      fluidPresetKey: 'agua20',
+      Dp_um: 100,
+      rho_p: 2650,
+      rho_f: 998,
+      mu_cP: 1.0,
+      Cv: 0.05,
+      Q_m3h: 80,
+      Qu_pct: 15,
+      rpm: 3000,
+      renderMode: 'solid',
+      clipPercent: 0,
+      explodePercent: 0,
+      timeScale: 1.0,
+      simTimeSec: 0.0,
+      nozzlePulseAcc: 0.0,
+      chartTab: 'eff',
+      showDimensions: true,
+      lodoNivel: 0.08,
+      interfaseKynch: 0.0,
+      batchSettledCount: 0,
+      sprinklerRotY: 0.0,
+      rakeAngle: 0.0,
+      collisionRate: 0,
+      fisica: {}
+    };
+
+    let scene, camera, renderer, controls, clipPlane;
+    let equipGroup, particlesInstancedMesh, trailsGroup, pipeFlowGroup, forceVectorsGroup;
+    let rastrilloObj = null, sprinklerObj = null, lodoMeshObj = null, interfaseMeshObj = null, rotorDecanterObj = null;
+    let fluidVisualGroup = null, waterSurfaceMeshObj = null, waterSurfaceBaseZ = null;
+    let batchZoneAMeshObj = null, batchZoneBMeshObj = null;
+    let particlesData = [];
+    let pipeStreamParticles = [];
+    let interactiveMeshes = [];
+    let dimensionAnchors = [];
+    let raycaster, mouseNDC;
+    let cameraAnim = { active: false, targetPos: null, targetLookAt: null };
+    let engineeringChart = null;
+    let collisionAccumulator = 0, lastCollisionTick = performance.now(), lastFrameTime = performance.now();
+    const dummyMatrix = new THREE.Matrix4();
+    const dummyPos = new THREE.Vector3();
+    const dummyScale = new THREE.Vector3();
+    const dummyQuat = new THREE.Quaternion();
+    const tempColor = new THREE.Color();
+
+    function clampValue(val, min, max) {
+      return Math.min(max, Math.max(min, val));
+    }
+
+    function syncSlidersFromState() {
+      const setSlider = (id, val) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const min = parseFloat(el.min);
+        const max = parseFloat(el.max);
+        el.value = clampValue(val, min, max);
+      };
+      setSlider('range_Dp', state.Dp_um);
+      setSlider('range_rhop', state.rho_p);
+      setSlider('range_phis', state.phi_s);
+      setSlider('range_mu', state.mu_cP);
+      setSlider('range_Cv', Math.round(state.Cv * 100));
+      setSlider('range_Q', state.Q_m3h);
+      setSlider('range_Qu', state.Qu_pct);
+      setSlider('range_rpm', state.rpm);
+      setSlider('inputClip', state.clipPercent);
+      setSlider('inputExplode', state.explodePercent);
+      setSlider('inputTimeScale', state.timeScale);
+    }
+
+    // Motor hidrodinámico idéntico a motor_sedimentacion_cap7 de MATLAB + corrección por esfericidad phi_s
+    function calcularFisicaVelocidad(Dp_um, ae_override) {
+      const Dp = Dp_um * 1e-6;
+      const mu = state.mu_cP * 1e-3;
+      const deltaRho = Math.max(10, state.rho_p - state.rho_f);
+      const ae = ae_override || 9.81;
+      const phi = clampValue(state.phi_s, 0.4, 1.0);
+
+      const K = Dp * Math.cbrt((ae * state.rho_f * deltaRho) / (mu * mu));
+      let regimen = '', ut = 0, Rep = 0, CD = 0;
+
+      // Factor de corrección de arrastre por esfericidad (Haider-Levenspiel / Wadell)
+      const shapeFactor = Math.pow(phi, 0.82);
+
+      if (K < 2.6) {
+        regimen = 'Stokes';
+        ut = ((ae * Dp * Dp * deltaRho) / (18 * mu)) * shapeFactor;
+        Rep = (Dp * ut * state.rho_f) / mu;
+        CD = Rep > 0 ? 24 / Rep : 0;
+      } else if (K <= 68.9) {
+        regimen = 'Transición';
+        let ut_g = ((ae * Dp * Dp * deltaRho) / (18 * mu)) * shapeFactor;
+        for (let i = 0; i < 80; i++) {
+          Rep = (Dp * ut_g * state.rho_f) / mu;
+          CD = ((24 / Rep) * (1 + 0.15 * Math.pow(Rep, 0.687))) / Math.pow(phi, 0.65);
+          ut = Math.sqrt((4 * ae * deltaRho * Dp) / (3 * CD * state.rho_f));
+          if (Math.abs(ut - ut_g) < 1e-9) break;
+          ut_g = ut;
+        }
+      } else if (K <= 2360) {
+        regimen = 'Newton';
+        CD = 0.44 / Math.pow(phi, 0.75);
+        ut = Math.sqrt((4 * ae * deltaRho * Dp) / (3 * CD * state.rho_f));
+        Rep = (Dp * ut * state.rho_f) / mu;
+      } else {
+        regimen = 'Post-crítico';
+        CD = 0.10 / Math.pow(phi, 0.75);
+        ut = Math.sqrt((4 * ae * deltaRho * Dp) / (3 * CD * state.rho_f));
+        Rep = (Dp * ut * state.rho_f) / mu;
+      }
+
+      const Cv = state.equipo === 3 ? 0.05 : state.Cv;
+      const epsilon = 1 - Cv;
+      let n = 4.65;
+      if (Rep >= 0.2 && Rep <= 1000) n = 4.4 * Math.pow(Rep, -0.03);
+      else if (Rep > 1000) n = 2.5;
+      const us = state.Cv > 0 && state.equipo !== 3 ? ut * Math.pow(epsilon, n) : ut;
+      const tau_acc = (state.rho_p * Dp * Dp) / (18 * mu);
+
+      return { K, regimen, ut, us, Rep, CD, epsilon, n, tau_acc };
+    }
+
+    function calcularFisicaMcCabe() {
+      let ae = 9.81;
+      if (state.equipo === 3) {
+        const r2 = 0.10;
+        const omega = (state.rpm * 2 * Math.PI) / 60;
+        ae = omega * omega * r2;
+      }
+
+      const Qu_m3h = state.Q_m3h * (state.Qu_pct / 100);
+      const Qe_m3h = state.Q_m3h - Qu_m3h;
+      const Qe_m3s = Qe_m3h / 3600;
+      const A_clarificador = 11.34;
+      const v_rebose = Qe_m3s / A_clarificador;
+
+      const mu = state.mu_cP * 1e-3;
+      const deltaRho = Math.max(10, state.rho_p - state.rho_f);
+
+      let resPrincipal = null;
+      let efCaptacion = 100;
+      let polyStats = null;
+
+      if (state.particleMode === 'poly') {
+        // Evaluación rigorosa Cap. 28: Diámetros Ds, Dw, Dv y velocidad individual por fracción
+        let sumXiOverD = 0;
+        let sumXiD = 0;
+        let sumXiOverD3 = 0;
+        let utWeighted = 0;
+        let usWeighted = 0;
+        let efWeighted = 0;
+        let repWeighted = 0;
+        let cdWeighted = 0;
+        let kWeighted = 0;
+
+        const fracResults = state.psdFractions.map((fr, idx) => {
+          const dp_m = fr.Dp_um * 1e-6;
+          sumXiOverD += fr.xi / dp_m;
+          sumXiD += fr.xi * dp_m;
+          sumXiOverD3 += fr.xi / Math.pow(dp_m, 3);
+
+          const rFrac = calcularFisicaVelocidad(fr.Dp_um, ae);
+          const eff_i = Math.max(0, Math.min(100, (rFrac.us / Math.max(v_rebose, 1e-9)) * 100));
+
+          utWeighted += fr.xi * rFrac.ut;
+          usWeighted += fr.xi * rFrac.us;
+          efWeighted += fr.xi * eff_i;
+          repWeighted += fr.xi * rFrac.Rep;
+          cdWeighted += fr.xi * rFrac.CD;
+          kWeighted += fr.xi * rFrac.K;
+
+          return {
+            index: idx,
+            Dp_um: fr.Dp_um,
+            xi: fr.xi,
+            ...rFrac,
+            eff_i
+          };
+        });
+
+        const Ds_um = (1 / sumXiOverD) * 1e6;
+        const Dw_um = sumXiD * 1e6;
+        const Dv_um = Math.pow(1 / sumXiOverD3, 1 / 3) * 1e6;
+        const resSauter = calcularFisicaVelocidad(Ds_um, ae);
+
+        polyStats = {
+          Ds_um,
+          Dw_um,
+          Dv_um,
+          utSauter: resSauter.ut,
+          utWeighted,
+          usWeighted,
+          fracResults
+        };
+
+        resPrincipal = {
+          K: kWeighted,
+          regimen: 'Mixto (PSD)',
+          ut: utWeighted,
+          us: usWeighted,
+          Rep: repWeighted,
+          CD: cdWeighted,
+          epsilon: resSauter.epsilon,
+          n: resSauter.n,
+          tau_acc: resSauter.tau_acc
+        };
+        efCaptacion = efWeighted;
+      } else {
+        resPrincipal = calcularFisicaVelocidad(state.Dp_um, ae);
+        efCaptacion = Math.max(0, Math.min(100, (resPrincipal.us / Math.max(v_rebose, 1e-9)) * 100));
+      }
+
+      const Amin = Qe_m3s / Math.max(resPrincipal.us, 1e-9);
+      const etaFrac = efCaptacion / 100;
+      const t_sed_real = H_REAL_M / Math.max(resPrincipal.us, 1e-9);
+      const Dp_corte_um = Math.sqrt((18 * mu * v_rebose) / (9.81 * deltaRho * Math.pow(state.phi_s, 0.82) * Math.pow(resPrincipal.epsilon, resPrincipal.n))) * 1e6;
+
+      // Balance de Materia Completo (Alimentación Q, Rebose Qe, Purga Qu)
+      const rho_m_in = state.Cv * state.rho_p + (1 - state.Cv) * state.rho_f;
+      const m_sol_in = state.rho_p * state.Q_m3h * state.Cv;
+      const m_liq_in = state.rho_f * state.Q_m3h * (1 - state.Cv);
+      const m_tot_in = m_sol_in + m_liq_in;
+      const Cm_in_gL = state.Cv * state.rho_p;
+
+      const m_sol_und = m_sol_in * etaFrac;
+      const m_sol_eff = m_sol_in * (1 - etaFrac);
+
+      const Q_sol_und = m_sol_und / state.rho_p;
+      const Q_sol_eff = m_sol_eff / state.rho_p;
+
+      const Q_liq_und = Math.max(0.01, Qu_m3h - Q_sol_und);
+      const Q_liq_eff = Math.max(0.01, Qe_m3h - Q_sol_eff);
+      const m_liq_und = Q_liq_und * state.rho_f;
+      const m_liq_eff = Math.max(0, m_liq_in - m_liq_und);
+
+      const m_tot_und = m_sol_und + m_liq_und;
+      const m_tot_eff = m_sol_eff + m_liq_eff;
+
+      const Cv_und = Math.min(0.65, Q_sol_und / Math.max(Qu_m3h, 1e-6));
+      const Cv_eff = Math.max(0, Q_sol_eff / Math.max(Qe_m3h, 1e-6));
+      const Cm_und_gL = Cv_und * state.rho_p;
+      const Cm_eff_gL = Cv_eff * state.rho_p;
+
+      const massBalanceClosureError = Math.abs(m_tot_in - (m_tot_eff + m_tot_und));
+
+      let FactorG = ae / 9.81;
+      let qc_Lh = 0;
+      if (state.equipo === 3) {
+        const r1 = 0.02, r2 = 0.10, b = 0.15;
+        const omega = (state.rpm * 2 * Math.PI) / 60;
+        const Dp_eff_m = (state.particleMode === 'poly' && polyStats ? polyStats.Ds_um : state.Dp_um) * 1e-6;
+        const qc = ((Math.PI * b * omega * omega * deltaRho * Dp_eff_m * Dp_eff_m) / (18 * mu)) *
+                   ((r2 * r2 - r1 * r1) / Math.log((2 * r2) / (r1 + r2)));
+        qc_Lh = qc * 3.6e6;
+      }
+
+      state.fisica = {
+        ...resPrincipal,
+        Amin,
+        v_rebose,
+        efCaptacion,
+        t_sed_real,
+        Qe_m3h,
+        Qu_m3h,
+        Dp_corte_um,
+        FactorG,
+        qc_Lh,
+        ae,
+        polyStats,
+        massBalance: {
+          rho_m_in, m_tot_in, m_sol_in, m_liq_in, Cm_in_gL,
+          m_tot_eff, m_sol_eff, m_liq_eff, Cv_eff, Cm_eff_gL,
+          m_tot_und, m_sol_und, m_liq_und, Cv_und, Cm_und_gL,
+          closureError: massBalanceClosureError
+        }
+      };
+    }
+
+    // Muestreo de clase granulométrica según fracciones másicas xi
+    function sampleParticleClass() {
+      if (state.particleMode !== 'poly' || !state.fisica.polyStats) {
+        return {
+          classIndex: 0,
+          Dp_um: state.Dp_um,
+          us: state.fisica.us,
+          ut: state.fisica.ut,
+          tau_acc: state.fisica.tau_acc,
+          eff_i: state.fisica.efCaptacion
+        };
+      }
+      const fracs = state.fisica.polyStats.fracResults;
+      const r = Math.random();
+      let acc = 0;
+      for (let i = 0; i < fracs.length; i++) {
+        acc += fracs[i].xi;
+        if (r <= acc || i === fracs.length - 1) {
+          return {
+            classIndex: i,
+            Dp_um: fracs[i].Dp_um,
+            us: fracs[i].us,
+            ut: fracs[i].ut,
+            tau_acc: fracs[i].tau_acc,
+            eff_i: fracs[i].eff_i
+          };
+        }
+      }
+      return fracs[0];
+    }
+
+    function getVisualScaleForDp(dp_um) {
+      if (state.particleMode === 'poly') {
+        // Escala visual diferenciada entre finos (0.48) y gruesos (1.95)
+        const clamped = clampValue(dp_um, 10, 800);
+        return 0.48 + Math.pow((clamped - 10) / 790, 0.62) * 1.47;
+      }
+      return 0.65 + (clampValue(dp_um, 1, 1500) / 1500) * 1.05;
+    }
+
+    // =========================================================================
+    // 2. THREE.JS + ORBITCONTROLS + RAYCASTING
+    // =========================================================================
+    function initThreeJS() {
+      const container = document.getElementById('canvasContainer');
+      const w = container.clientWidth || 700;
+      const h = container.clientHeight || 560;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x090d16);
+      scene.fog = new THREE.FogExp2(0x090d16, 0.013);
+
+      camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 150);
+      camera.position.set(5.4, 3.9, 6.0);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); // [RA] alpha:true => el modelo se dibuja sobre el video de la cámara
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.localClippingEnabled = true;
+      container.appendChild(renderer.domElement);
+
+      clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 10);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.target.set(0, 1.35, 0);
+      controls.minDistance = 2.0;
+      controls.maxDistance = 18.0;
+      controls.addEventListener('start', () => { cameraAnim.active = false; });
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.68));
+      const d1 = new THREE.DirectionalLight(0xffffff, 1.05);
+      d1.position.set(8, 15, 10);
+      scene.add(d1);
+      const d2 = new THREE.DirectionalLight(0x38bdf8, 0.45);
+      d2.position.set(-9, 6, -8);
+      scene.add(d2);
+
+      const grid = new THREE.GridHelper(16, 24, 0x1e293b, 0x111827);
+      scene.add(grid);
+
+      equipGroup = new THREE.Group();
+      scene.add(equipGroup);
+
+      trailsGroup = new THREE.Group();
+      scene.add(trailsGroup);
+
+      pipeFlowGroup = new THREE.Group();
+      scene.add(pipeFlowGroup);
+
+      forceVectorsGroup = new THREE.Group();
+      forceVectorsGroup.visible = false;
+      scene.add(forceVectorsGroup);
+
+      raycaster = new THREE.Raycaster();
+      mouseNDC = new THREE.Vector2();
+
+      renderer.domElement.addEventListener('pointerdown', onCanvasClick);
+      window.addEventListener('resize', () => {
+        const nw = container.clientWidth, nh = container.clientHeight;
+        if (nw && nh) {
+          camera.aspect = nw / nh;
+          camera.updateProjectionMatrix();
+          renderer.setSize(nw, nh);
+        }
+      });
+
+      calcularFisicaMcCabe();
+      buildEquipment3D();
+      buildParticles3D();
+      buildPipeFlowParticles3D();
+      buildForceVectors3D();
+    }
+
+    function getMaterials() {
+      const isXray = state.renderMode === 'xray';
+      const isWire = state.renderMode === 'blueprint';
+      const planes = state.clipPercent > 0 ? [clipPlane] : [];
+      const fluidCfg = FLUID_PRESETS[state.fluidPresetKey] || FLUID_PRESETS.agua20;
+      const fluidHex = fluidCfg.hex;
+      const turbidityOpacity = Math.min(0.38, 0.13 + state.Cv * 0.42);
+
+      const glassMat = isWire
+        ? new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true })
+        : new THREE.MeshPhysicalMaterial({
+            color: 0x38bdf8,
+            metalness: 0.08,
+            roughness: 0.14,
+            transparent: true,
+            opacity: isXray ? 0.12 : 0.22,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+            clippingPlanes: planes
+          });
+
+      const clearPipeMat = isWire
+        ? new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true })
+        : new THREE.MeshPhysicalMaterial({
+            color: 0xbae6fd,
+            metalness: 0.1,
+            roughness: 0.15,
+            transparent: true,
+            opacity: 0.34,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+            clippingPlanes: planes
+          });
+
+      const steelMat = isWire
+        ? new THREE.MeshBasicMaterial({ color: 0xcbd5e1, wireframe: true })
+        : new THREE.MeshStandardMaterial({
+            color: 0xcbd5e1,
+            metalness: 0.85,
+            roughness: 0.24,
+            side: THREE.DoubleSide,
+            clippingPlanes: planes
+          });
+
+      const darkSteelMat = isWire
+        ? new THREE.MeshBasicMaterial({ color: 0x475569, wireframe: true })
+        : new THREE.MeshStandardMaterial({
+            color: 0x334155,
+            metalness: 0.78,
+            roughness: 0.35,
+            side: THREE.DoubleSide,
+            clippingPlanes: planes
+          });
+
+      const safetyYellowMat = isWire
+        ? new THREE.MeshBasicMaterial({ color: 0xf59e0b, wireframe: true })
+        : new THREE.MeshStandardMaterial({
+            color: 0xeab308,
+            metalness: 0.35,
+            roughness: 0.32,
+            side: THREE.DoubleSide,
+            clippingPlanes: planes
+          });
+
+      const cyanDriveMat = isWire
+        ? new THREE.MeshBasicMaterial({ color: 0x06b6d4, wireframe: true })
+        : new THREE.MeshStandardMaterial({
+            color: 0x0891b2,
+            metalness: 0.55,
+            roughness: 0.28,
+            side: THREE.DoubleSide,
+            clippingPlanes: planes
+          });
+
+      const industrialBlueMat = isWire
+        ? new THREE.MeshBasicMaterial({ color: 0x0284c7, wireframe: true })
+        : new THREE.MeshStandardMaterial({
+            color: 0x0369a1,
+            metalness: 0.65,
+            roughness: 0.32,
+            side: THREE.DoubleSide,
+            clippingPlanes: planes
+          });
+
+      const sludgeMat = new THREE.MeshStandardMaterial({
+        color: 0x78350f,
+        roughness: 0.88,
+        side: THREE.DoubleSide,
+        clippingPlanes: planes
+      });
+
+      const fluidVolumeMat = isWire
+        ? new THREE.MeshBasicMaterial({ color: fluidHex, wireframe: true, transparent: true, opacity: 0.18 })
+        : new THREE.MeshPhysicalMaterial({
+            color: fluidHex,
+            metalness: 0.04,
+            roughness: 0.18,
+            transparent: true,
+            opacity: isXray ? turbidityOpacity * 0.6 : turbidityOpacity,
+            side: THREE.BackSide,
+            depthWrite: false,
+            clippingPlanes: planes
+          });
+
+      const fluidSurfaceMat = isWire
+        ? new THREE.MeshBasicMaterial({ color: fluidHex, wireframe: true })
+        : new THREE.MeshPhysicalMaterial({
+            color: fluidHex,
+            metalness: 0.08,
+            roughness: 0.10,
+            transparent: true,
+            opacity: Math.min(0.55, turbidityOpacity + 0.16),
+            side: THREE.DoubleSide,
+            depthWrite: false,
+            clippingPlanes: planes
+          });
+
+      const clearSupernatantMat = new THREE.MeshPhysicalMaterial({
+        color: fluidHex,
+        metalness: 0.04,
+        roughness: 0.12,
+        transparent: true,
+        opacity: 0.10,
+        side: THREE.BackSide,
+        depthWrite: false,
+        clippingPlanes: planes
+      });
+
+      return {
+        glassMat, clearPipeMat, steelMat, darkSteelMat, safetyYellowMat,
+        cyanDriveMat, industrialBlueMat, sludgeMat, fluidVolumeMat, fluidSurfaceMat,
+        clearSupernatantMat, planes
+      };
+    }
+
+    function addInteractive(mesh, title, sub, desc) {
+      mesh.userData = { title, sub, desc };
+      interactiveMeshes.push(mesh);
+    }
+
+    function createFlangedPipe(radius, length, mat, flangeMat) {
+      const grp = new THREE.Group();
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 24), mat);
+      grp.add(pipe);
+      [-length / 2, length / 2].forEach(py => {
+        const fl = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.45, radius * 1.45, 0.04, 24), flangeMat);
+        fl.position.y = py;
+        grp.add(fl);
+      });
+      return grp;
+    }
+
+    // =========================================================================
+    // 3. CONSTRUCCIÓN DE LOS 3 EQUIPOS INDUSTRIALES
+    // =========================================================================
+    function buildEquipment3D() {
+      while (equipGroup.children.length > 0) {
+        equipGroup.remove(equipGroup.children[0]);
+      }
+      interactiveMeshes = [];
+      dimensionAnchors = [];
+      rastrilloObj = null;
+      sprinklerObj = null;
+      lodoMeshObj = null;
+      interfaseMeshObj = null;
+      rotorDecanterObj = null;
+      fluidVisualGroup = null;
+      waterSurfaceMeshObj = null;
+      waterSurfaceBaseZ = null;
+      batchZoneAMeshObj = null;
+      batchZoneBMeshObj = null;
+
+      const {
+        glassMat, clearPipeMat, steelMat, darkSteelMat, safetyYellowMat,
+        cyanDriveMat, industrialBlueMat, sludgeMat, fluidVolumeMat, fluidSurfaceMat,
+        clearSupernatantMat, planes
+      } = getMaterials();
+      const exp = state.explodePercent / 100;
+
+      const maxZ = state.equipo === 3 ? 1.15 : 2.15;
+      clipPlane.constant = state.clipPercent > 0 ? (maxZ - (state.clipPercent / 100) * (maxZ * 1.95)) : 10;
+
+      fluidVisualGroup = new THREE.Group();
+      fluidVisualGroup.visible = state.showFluidVisual;
+
+      if (state.equipo === 1) {
+        const R = 1.95, H = H_3D_U;
+        const yFloor = 0.35;
+
+        const baseGroup = new THREE.Group();
+        baseGroup.position.y = -exp * 0.35;
+
+        const baseRim = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.12, R + 0.14, 0.16, 48), darkSteelMat);
+        baseRim.position.y = yFloor - 0.08;
+        baseGroup.add(baseRim);
+
+        const tolva = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.36, 32, 1, true), clearPipeMat);
+        tolva.rotation.x = Math.PI;
+        tolva.position.y = yFloor - 0.24;
+        addInteractive(tolva, 'Tolva Central Translúcida (Purga Qu)', `Caudal Qu = ${state.fisica.Qu_m3h?.toFixed(1) || '12.0'} m³/h`, 'Permite observar los flóculos de lodo concentrado entrando desde el barrido del rastrillo hacia la línea de purga.');
+        baseGroup.add(tolva);
+
+        const pipeSludgeV = createFlangedPipe(0.085, 0.30, clearPipeMat, steelMat);
+        pipeSludgeV.position.set(0, yFloor - 0.52, 0);
+        const pipeSludgeH = createFlangedPipe(0.085, 1.55, clearPipeMat, steelMat);
+        pipeSludgeH.rotation.z = Math.PI / 2;
+        pipeSludgeH.position.set(0.75, yFloor - 0.64, 0);
+        addInteractive(pipeSludgeH, 'Ducto de Purga de Lodos (Qu)', `${state.Qu_pct}% del caudal total`, 'Tubería de inspección donde fluye el lodo espeso evacuado del fondo.');
+        baseGroup.add(pipeSludgeV, pipeSludgeH);
+
+        const pipeInH = createFlangedPipe(0.10, 2.2, industrialBlueMat, steelMat);
+        pipeInH.rotation.z = Math.PI / 2;
+        pipeInH.position.set(-1.15, yFloor - 0.25, 0);
+        const centerColumn = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, H + 0.45, 24), industrialBlueMat);
+        centerColumn.position.set(0, yFloor + (H + 0.1) / 2, 0);
+        addInteractive(centerColumn, 'Columna Central de Alimentación (Q)', `Caudal Q = ${state.Q_m3h} m³/h`, 'Conduce la suspensión hacia el cabezal rotatorio superior.');
+        baseGroup.add(pipeInH, centerColumn);
+        equipGroup.add(baseGroup);
+
+        const tankWall = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 56, 1, true), glassMat);
+        tankWall.position.y = yFloor + H / 2;
+        addInteractive(tankWall, 'Tanque Clarificador (H_real = 3.0 m)', `Área Mínima = ${state.fisica.Amin?.toFixed(2) || '2.09'} m²`, 'Escala real 1:1. En modo polidisperso cada fracción Dpi sedimenta con su propia velocidad usi.');
+        equipGroup.add(tankWall);
+
+        const liquidHeight = H - 0.14;
+        const liquidColumn = new THREE.Mesh(
+          new THREE.CylinderGeometry(R - 0.025, R - 0.025, liquidHeight, 56, 1, true),
+          fluidVolumeMat
+        );
+        liquidColumn.position.y = yFloor + liquidHeight / 2;
+        fluidVisualGroup.add(liquidColumn);
+
+        const ringGeo = new THREE.RingGeometry(0.15, R - 0.02, 64, 8);
+        const posAttr = ringGeo.attributes.position;
+        waterSurfaceBaseZ = new Float32Array(posAttr.count);
+        for (let i = 0; i < posAttr.count; i++) {
+          waterSurfaceBaseZ[i] = posAttr.getZ(i);
+        }
+        waterSurfaceMeshObj = new THREE.Mesh(ringGeo, fluidSurfaceMat);
+        waterSurfaceMeshObj.rotation.x = -Math.PI / 2;
+        waterSurfaceMeshObj.position.y = yFloor + liquidHeight;
+        fluidVisualGroup.add(waterSurfaceMeshObj);
+
+        const launderWater = new THREE.Mesh(
+          new THREE.RingGeometry(R - 0.115, R + 0.145, 56),
+          fluidSurfaceMat
+        );
+        launderWater.rotation.x = -Math.PI / 2;
+        launderWater.position.y = yFloor + H - 0.08 + exp * 0.35;
+        fluidVisualGroup.add(launderWater);
+
+        equipGroup.add(fluidVisualGroup);
+
+        const weirGroup = new THREE.Group();
+        weirGroup.position.y = exp * 0.35;
+
+        const outerLaunder = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.15, R + 0.15, 0.24, 56, 1, true), clearPipeMat);
+        outerLaunder.position.y = yFloor + H - 0.04;
+        const innerWeir = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.12, R - 0.12, 0.20, 56, 1, true), industrialBlueMat);
+        innerWeir.position.y = yFloor + H - 0.04;
+        const launderBottom = new THREE.Mesh(new THREE.RingGeometry(R - 0.12, R + 0.15, 56), steelMat);
+        launderBottom.rotation.x = -Math.PI / 2;
+        launderBottom.position.y = yFloor + H - 0.14;
+
+        for (let i = 0; i < 36; i++) {
+          const ang = (i / 36) * Math.PI * 2;
+          const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.08, 3), safetyYellowMat);
+          tooth.position.set(Math.cos(ang) * (R - 0.12), yFloor + H + 0.07, Math.sin(ang) * (R - 0.12));
+          tooth.lookAt(0, yFloor + H + 0.07, 0);
+          weirGroup.add(tooth);
+        }
+
+        const effluentBox = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.30, 0.36), clearPipeMat);
+        effluentBox.position.set(R + 0.22, yFloor + H - 0.12, 0);
+        const effluentPipeH = createFlangedPipe(0.095, 0.65, clearPipeMat, steelMat);
+        effluentPipeH.rotation.z = Math.PI / 2;
+        effluentPipeH.position.set(R + 0.62, yFloor + H - 0.16, 0);
+        const effluentPipeV = createFlangedPipe(0.095, 1.45, clearPipeMat, steelMat);
+        effluentPipeV.position.set(R + 0.90, yFloor + H - 0.86, 0);
+        addInteractive(effluentPipeV, 'Canaleta Perimetral y Ducto de Efluente (Qe)', `Caudal Qe = ${state.fisica.Qe_m3h?.toFixed(1) || '68.0'} m³/h`, 'Las partículas finas cuyo usi < Qe/A son clasificadas hacia esta canaleta perimetral y evacuadas por el tubo Qe.');
+
+        weirGroup.add(outerLaunder, innerWeir, launderBottom, effluentBox, effluentPipeH, effluentPipeV);
+        equipGroup.add(weirGroup);
+
+        sprinklerObj = new THREE.Group();
+        sprinklerObj.position.set(0, yFloor + H + 0.12 + exp * 0.85, 0);
+        sprinklerObj.rotation.y = state.sprinklerRotY;
+
+        const rotaryHub = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.32, 28), cyanDriveMat);
+        rotaryHub.position.y = 0.05;
+        sprinklerObj.add(rotaryHub);
+
+        [-1, 1].forEach(dir => {
+          const armPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, R * 0.90, 20), steelMat);
+          armPipe.rotation.z = Math.PI / 2;
+          armPipe.position.set(dir * (R * 0.48), 0.04, 0);
+          sprinklerObj.add(armPipe);
+
+          const guyWire = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, R * 0.88, 8), safetyYellowMat);
+          guyWire.rotation.z = Math.PI / 2 - dir * 0.18;
+          guyWire.position.set(dir * (R * 0.46), 0.14, 0);
+          sprinklerObj.add(guyWire);
+
+          for (let b = 1; b <= 5; b++) {
+            const rNozzle = 0.32 + b * 0.28;
+            const nozzle = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.09, 16), safetyYellowMat);
+            nozzle.position.set(dir * rNozzle, -0.02, dir * 0.04);
+            nozzle.rotation.x = dir * 0.45;
+            sprinklerObj.add(nozzle);
+          }
+        });
+        addInteractive(rotaryHub, 'Brazo Distribuidor Rotatorio (Regadera)', 'Alimentación continua en 10 boquillas', 'Libera una cortina continua de partículas proporcional a ṁs = ρp·Q·Cv.');
+        equipGroup.add(sprinklerObj);
+
+        rastrilloObj = new THREE.Group();
+        rastrilloObj.position.y = yFloor + exp * 0.25;
+        [-1, 1].forEach(dir => {
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(R * 0.88, 0.07, 0.08), safetyYellowMat);
+          arm.position.set(dir * (R * 0.48), 0.14, 0);
+          rastrilloObj.add(arm);
+          for (let s = 1; s <= 4; s++) {
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.03), safetyYellowMat);
+            blade.position.set(dir * (s * 0.40), 0.06, dir * 0.05);
+            blade.rotation.y = 0.52;
+            rastrilloObj.add(blade);
+          }
+        });
+        addInteractive(rastrilloObj.children[0], 'Rastrillo Giratorio de Lodos', 'Barrido radial hacia tolva central', 'Empuja las partículas sedimentadas hacia la tolva central para su evacuación por el tubo Qu.');
+        equipGroup.add(rastrilloObj);
+
+        lodoMeshObj = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.03, R - 0.03, 1, 48), sludgeMat);
+        lodoMeshObj.position.set(0, yFloor + state.lodoNivel, 0);
+        lodoMeshObj.scale.y = state.lodoNivel * 2;
+        equipGroup.add(lodoMeshObj);
+
+        dimensionAnchors = [
+          { id: 'd1', text: `Efluente Qe = ${(state.fisica.Qe_m3h || 68.0).toFixed(1)} m³/h`, pos: new THREE.Vector3(R + 0.9, yFloor + H - 0.2, 0), warm: false },
+          { id: 'd2', text: `Purga Qu = ${(state.fisica.Qu_m3h || 12.0).toFixed(1)} m³/h`, pos: new THREE.Vector3(0.75, yFloor - 0.85, 0), warm: true }
+        ];
+
+      } else if (state.equipo === 2) {
+        const R = 1.22, H_cyl = 1.55, H_cone = 1.05;
+        const yConeBot = 0.45, yJoin = yConeBot + H_cone, yTop = yJoin + H_cyl;
+
+        const frameGroup = new THREE.Group();
+        const legPos = [[-0.98, -0.98], [0.98, -0.98], [-0.98, 0.98], [0.98, 0.98]];
+        legPos.forEach(([lx, lz]) => {
+          const sx = lx * (1 + exp * 0.25);
+          const sz = lz * (1 + exp * 0.25);
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, yJoin + 0.15, 16), safetyYellowMat);
+          col.position.set(sx, (yJoin + 0.15) / 2, sz);
+          const foot = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.22), darkSteelMat);
+          foot.position.set(sx, 0.02, sz);
+          frameGroup.add(col, foot);
+        });
+        [0.45, yJoin].forEach(by => {
+          const span = 1.96 * (1 + exp * 0.25);
+          const b1 = new THREE.Mesh(new THREE.BoxGeometry(span, 0.06, 0.06), safetyYellowMat);
+          b1.position.set(0, by, 0.98 * (1 + exp * 0.25));
+          const b2 = b1.clone(); b2.position.z = -0.98 * (1 + exp * 0.25);
+          const b3 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, span), safetyYellowMat);
+          b3.position.set(0.98 * (1 + exp * 0.25), by, 0);
+          const b4 = b3.clone(); b4.position.x = -0.98 * (1 + exp * 0.25);
+          frameGroup.add(b1, b2, b3, b4);
+        });
+        equipGroup.add(frameGroup);
+
+        const coneGroup = new THREE.Group();
+        coneGroup.position.y = -exp * 0.25;
+        const cono = new THREE.Mesh(new THREE.ConeGeometry(R, H_cone, 48, 1, true), glassMat);
+        cono.rotation.x = Math.PI;
+        cono.position.y = yConeBot + H_cone / 2;
+        addInteractive(cono, 'Tolva Cónica de Compresión (60°)', 'Zona D de Kynch: Acumulación del Lote', 'En modo polidisperso los gruesos se depositan primero en el fondo del cono y los finos encima (estratificación granulométrica).');
+        coneGroup.add(cono);
+
+        const coneFluid = new THREE.Mesh(new THREE.ConeGeometry(R - 0.025, H_cone - 0.02, 48, 1, true), fluidVolumeMat);
+        coneFluid.rotation.x = Math.PI;
+        coneFluid.position.y = yConeBot + H_cone / 2;
+        fluidVisualGroup.add(coneFluid);
+
+        const flangeMid = new THREE.Mesh(new THREE.TorusGeometry(R + 0.03, 0.035, 12, 48), steelMat);
+        flangeMid.rotation.x = Math.PI / 2;
+        flangeMid.position.y = yJoin;
+        coneGroup.add(flangeMid);
+
+        const drainPipe = createFlangedPipe(0.08, 0.35, darkSteelMat, steelMat);
+        drainPipe.position.set(0, yConeBot - 0.18, 0);
+        const valveBody = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), industrialBlueMat);
+        valveBody.position.set(0, yConeBot - 0.18, 0);
+        const handwheel = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.02, 10, 24), safetyYellowMat);
+        handwheel.rotation.y = Math.PI / 2;
+        handwheel.position.set(0.22, yConeBot - 0.18, 0);
+        addInteractive(valveBody, 'Válvula Inferior de Purga Batch', 'Cerrada durante la sedimentación', 'Aísla el sistema (Q = 0) durante la decantación.');
+        coneGroup.add(drainPipe, valveBody, handwheel);
+        equipGroup.add(coneGroup);
+
+        const cylGroup = new THREE.Group();
+        cylGroup.position.y = exp * 0.2;
+        const cil = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H_cyl, 56, 1, true), glassMat);
+        cil.position.y = yJoin + H_cyl / 2;
+        addInteractive(cil, 'Columna Cilíndrica Batch (Kynch)', 'Conservación de Masa Cerrada (Q = 0)', 'Las partículas iniciales caen dejando una zona superior 100% clarificada por encima de Z(t).');
+        cylGroup.add(cil);
+
+        batchZoneAMeshObj = new THREE.Mesh(
+          new THREE.CylinderGeometry(R - 0.025, R - 0.025, 1, 48, 1, true),
+          clearSupernatantMat
+        );
+        batchZoneAMeshObj.position.y = yTop - 0.025;
+        batchZoneAMeshObj.scale.y = 0.05;
+        fluidVisualGroup.add(batchZoneAMeshObj);
+
+        batchZoneBMeshObj = new THREE.Mesh(
+          new THREE.CylinderGeometry(R - 0.025, R - 0.025, 1, 48, 1, true),
+          fluidVolumeMat
+        );
+        batchZoneBMeshObj.position.y = yJoin + (H_cyl - 0.05) / 2;
+        batchZoneBMeshObj.scale.y = H_cyl - 0.05;
+        fluidVisualGroup.add(batchZoneBMeshObj);
+
+        equipGroup.add(fluidVisualGroup);
+
+        const scaleBar = new THREE.Mesh(new THREE.BoxGeometry(0.05, H_cyl * 0.9, 0.02), safetyYellowMat);
+        scaleBar.position.set(R + 0.04, yJoin + H_cyl / 2, 0);
+        cylGroup.add(scaleBar);
+        for (let t = 0; t <= 10; t++) {
+          const tick = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.015, 0.025), darkSteelMat);
+          tick.position.set(R + 0.05, yJoin + 0.1 + (t / 10) * (H_cyl - 0.2), 0);
+          cylGroup.add(tick);
+        }
+        equipGroup.add(cylGroup);
+
+        const topGroup = new THREE.Group();
+        topGroup.position.y = exp * 0.75;
+        const topFlange = new THREE.Mesh(new THREE.TorusGeometry(R + 0.03, 0.035, 12, 48), steelMat);
+        topFlange.rotation.x = Math.PI / 2;
+        topFlange.position.y = yTop;
+
+        const lid = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.06, R + 0.06, 0.08, 48), steelMat);
+        lid.position.y = yTop + 0.04;
+
+        const fillNozzleV = createFlangedPipe(0.09, 0.34, industrialBlueMat, steelMat);
+        fillNozzleV.position.set(-0.38, yTop + 0.21, 0);
+        const fillNozzleH = createFlangedPipe(0.09, 0.65, industrialBlueMat, steelMat);
+        fillNozzleH.rotation.z = Math.PI / 2;
+        fillNozzleH.position.set(-0.72, yTop + 0.36, 0);
+        const topValve = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.018, 10, 20), safetyYellowMat);
+        topValve.position.set(-0.55, yTop + 0.50, 0.10);
+
+        const ventNozzle = createFlangedPipe(0.05, 0.24, steelMat, steelMat);
+        ventNozzle.position.set(0.42, yTop + 0.16, 0);
+
+        addInteractive(lid, 'Tapa Superior Hermética y Tuberías de Carga', 'Alimentación inicial del lote y venteo', 'Permite llenar el tanque al inicio del lote (t = 0).');
+        topGroup.add(topFlange, lid, fillNozzleV, fillNozzleH, topValve, ventNozzle);
+        equipGroup.add(topGroup);
+
+        const intMat = new THREE.MeshBasicMaterial({
+          color: 0x22c55e, transparent: true, opacity: 0.52, side: THREE.DoubleSide, clippingPlanes: planes
+        });
+        interfaseMeshObj = new THREE.Mesh(new THREE.CircleGeometry(R - 0.02, 48), intMat);
+        interfaseMeshObj.rotation.x = -Math.PI / 2;
+        interfaseMeshObj.position.set(0, yTop - 0.05, 0);
+        addInteractive(interfaseMeshObj, 'Interfase Clarificado-Suspensión Z(t)', 'Zona A (Limpia) sobre Zona B (Impedida)', 'Por encima de este plano el líquido queda completamente libre de partículas.');
+        equipGroup.add(interfaseMeshObj);
+
+        lodoMeshObj = new THREE.Mesh(new THREE.ConeGeometry(R * 0.72, H_cone * 0.72, 40), sludgeMat);
+        lodoMeshObj.rotation.x = Math.PI;
+        lodoMeshObj.position.set(0, yConeBot + H_cone * 0.22, 0);
+        lodoMeshObj.scale.set(0.55, 0.55, 0.55);
+        equipGroup.add(lodoMeshObj);
+
+        dimensionAnchors = [
+          { id: 'd1', text: `Lote Cerrado: ε = ${(state.fisica.epsilon || 1).toFixed(2)}`, pos: new THREE.Vector3(R + 0.35, yJoin + 0.85, 0), warm: false },
+          { id: 'd2', text: `us = ${(state.fisica.us || 0.009).toExponential(2)} m/s`, pos: new THREE.Vector3(-R - 0.25, yJoin + 0.35, 0), warm: true }
+        ];
+
+      } else {
+        const cy = 1.18;
+        const rMax = 0.56, rMin = 0.24;
+        const lenCyl = 1.95, lenCone = 1.05;
+
+        const chassisGroup = new THREE.Group();
+        chassisGroup.position.y = -exp * 0.35;
+
+        const skidW = 4.65, skidD = 1.48, skidH = 0.58;
+        [[-1.95, -0.58], [1.95, -0.58], [-1.95, 0.58], [1.95, 0.58]].forEach(([px, pz]) => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.85, 0.28), safetyYellowMat);
+          leg.position.set(px, 0.425, pz);
+          const pad = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.36), steelMat);
+          pad.position.set(px, 0.025, pz);
+          chassisGroup.add(leg, pad);
+        });
+
+        [-0.64, 0.64].forEach(sz => {
+          const sideBeam = new THREE.Mesh(new THREE.BoxGeometry(skidW, skidH, 0.18), safetyYellowMat);
+          sideBeam.position.set(0, 1.05, sz);
+          const topRail = new THREE.Mesh(new THREE.BoxGeometry(skidW - 0.1, 0.04, 0.12), steelMat);
+          topRail.position.set(0, 1.35, sz);
+          chassisGroup.add(sideBeam, topRail);
+        });
+
+        [-2.23, 2.23].forEach(ex => {
+          const endWall = new THREE.Mesh(new THREE.BoxGeometry(0.18, skidH, skidD), safetyYellowMat);
+          endWall.position.set(ex, 1.05, 0);
+          chassisGroup.add(endWall);
+        });
+        [-1.35, -0.25, 0.85, 1.65].forEach(cx => {
+          const cross = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 1.15), steelMat);
+          cross.position.set(cx, 0.88, 0);
+          chassisGroup.add(cross);
+        });
+
+        const motorBody = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.88, 24), darkSteelMat);
+        motorBody.rotation.z = Math.PI / 2;
+        motorBody.position.set(2.75, 1.02, 0);
+        const motorFinBox = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.28), darkSteelMat);
+        motorFinBox.position.set(2.75, 1.38, 0);
+        addInteractive(motorBody, 'Motor Principal y Transmisión', `Potencia motriz (${state.rpm} RPM)`, 'Acciona el tambor rotatorio mediante transmisión por correas.');
+        chassisGroup.add(motorBody, motorFinBox);
+
+        [-1.62, 1.48].forEach(bx => {
+          const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.34, 0.86), steelMat);
+          pillow.position.set(bx, 1.24, 0);
+          const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.32, 24), steelMat);
+          cap.rotation.z = Math.PI / 2;
+          cap.position.set(bx, cy + 0.20, 0);
+          chassisGroup.add(pillow, cap);
+        });
+        equipGroup.add(chassisGroup);
+
+        const rotorY = cy + 0.20;
+
+        const drivesGroup = new THREE.Group();
+        drivesGroup.position.y = exp * 0.45;
+
+        const leftGearbox = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.36, 0.48, 24), cyanDriveMat);
+        leftGearbox.rotation.z = Math.PI / 2;
+        leftGearbox.position.set(-1.95 - exp * 0.3, rotorY, 0);
+        addInteractive(leftGearbox, 'Caja Diferencial (Cyclodrive)', 'Control de velocidad diferencial Δω', 'Regula la diferencia de giro entre el tornillo sinfín y el tambor.');
+
+        const rightCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.28, 24), cyanDriveMat);
+        rightCollar.rotation.z = Math.PI / 2;
+        rightCollar.position.set(1.18 + exp * 0.3, rotorY, 0);
+        const rightShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.55, 20), cyanDriveMat);
+        rightShaft.rotation.z = Math.PI / 2;
+        rightShaft.position.set(1.68 + exp * 0.3, rotorY, 0);
+        drivesGroup.add(leftGearbox, rightCollar, rightShaft);
+        equipGroup.add(drivesGroup);
+
+        const drumCyl = new THREE.Mesh(new THREE.CylinderGeometry(rMax, rMax, lenCyl, 48, 1, true), glassMat);
+        drumCyl.rotation.z = Math.PI / 2;
+        drumCyl.position.set(-0.55 - exp * 0.15, rotorY, 0);
+        addInteractive(drumCyl, 'Tambor Cilíndrico Rotatorio (Bowl)', `${state.rpm} RPM (${state.fisica.FactorG?.toFixed(0) || '1000'} × g)`, 'Impulsa radialmente las partículas con aceleración centrífuga ω²·r proporcional al radio.');
+        equipGroup.add(drumCyl);
+
+        const drumCone = new THREE.Mesh(new THREE.CylinderGeometry(rMax, rMin, lenCone, 48, 1, true), glassMat);
+        drumCone.rotation.z = Math.PI / 2;
+        drumCone.position.set(-0.55 + lenCyl / 2 + lenCone / 2 + exp * 0.25, rotorY, 0);
+        addInteractive(drumCone, 'Sección Cónica de Deshidratación', 'Playa de secado y descarga de sólidos', 'Conduce la torta compactada fuera del anillo líquido hacia la descarga de sólidos.');
+        equipGroup.add(drumCone);
+
+        const gradCyl = new THREE.Mesh(
+          new THREE.CylinderGeometry(rMax * 0.90, rMax * 0.90, lenCyl * 0.96, 36, 1, true),
+          fluidVolumeMat
+        );
+        gradCyl.rotation.z = Math.PI / 2;
+        gradCyl.position.set(-0.55 - exp * 0.15, rotorY, 0);
+        fluidVisualGroup.add(gradCyl);
+
+        const gradCone = new THREE.Mesh(
+          new THREE.CylinderGeometry(rMax * 0.88, rMin * 0.88, lenCone * 0.94, 36, 1, true),
+          fluidVolumeMat
+        );
+        gradCone.rotation.z = Math.PI / 2;
+        gradCone.position.set(-0.55 + lenCyl / 2 + lenCone / 2 + exp * 0.25, rotorY, 0);
+        fluidVisualGroup.add(gradCone);
+
+        equipGroup.add(fluidVisualGroup);
+
+        rotorDecanterObj = new THREE.Group();
+        rotorDecanterObj.position.set(0, rotorY + exp * 0.95, 0);
+
+        const hubCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, lenCyl, 24), darkSteelMat);
+        hubCyl.rotation.z = Math.PI / 2;
+        hubCyl.position.x = -0.55;
+        const hubCone = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.12, lenCone, 24), darkSteelMat);
+        hubCone.rotation.z = Math.PI / 2;
+        hubCone.position.x = -0.55 + lenCyl / 2 + lenCone / 2;
+        rotorDecanterObj.add(hubCyl, hubCone);
+
+        const helixPoints = [];
+        const turns = 8.5;
+        const steps = 180;
+        const xStart = -1.48, xEnd = 1.38;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const x = xStart + t * (xEnd - xStart);
+          const angle = t * turns * Math.PI * 2;
+          let rHelix = rMax * 0.92;
+          if (x > 0.42) {
+            const fracCone = Math.max(0, (x - 0.42) / (xEnd - 0.42));
+            rHelix = (rMax - fracCone * (rMax - rMin)) * 0.90;
+          }
+          helixPoints.push(new THREE.Vector3(x, Math.cos(angle) * rHelix, Math.sin(angle) * rHelix));
+        }
+        const helixCurve = new THREE.CatmullRomCurve3(helixPoints);
+        const helixGeo = new THREE.TubeGeometry(helixCurve, 180, 0.036, 8, false);
+        const helixMesh = new THREE.Mesh(helixGeo, steelMat);
+        addInteractive(helixMesh, 'Tornillo Sinfín Helicoidal (Scroll)', 'Transporte axial de torta sedimentada', 'Captura las partículas cuando alcanzan la pared r₂ y las empuja helicoidalmente hacia el cono de descarga.');
+        rotorDecanterObj.add(helixMesh);
+        equipGroup.add(rotorDecanterObj);
+
+        dimensionAnchors = [
+          { id: 'd1', text: `Factor G = ${(state.fisica.FactorG || 1000).toFixed(0)} × g`, pos: new THREE.Vector3(-0.55, rotorY + rMax + 0.35, 0), warm: true },
+          { id: 'd2', text: `qc = ${(state.fisica.qc_Lh || 0).toFixed(1)} L/h`, pos: new THREE.Vector3(0.95, rotorY + rMin + 0.35, 0), warm: false }
+        ];
+      }
+
+      renderDimensionDOM();
+    }
+
+    // =========================================================================
+    // 4. POOL DE 600 PARTÍCULAS + TRAYECTORIAS CONFINADAS ESTRICTAMENTE
+    // =========================================================================
+    function clampPointToEquipmentBounds(pt, pState) {
+      if (state.equipo === 1) {
+        const R = 1.95, yFloor = 0.35, H = H_3D_U;
+        const exp = state.explodePercent / 100;
+        const yLaunder = yFloor + H - 0.08 + exp * 0.35;
+        const floorY = yFloor + state.lodoNivel * 2;
+
+        if (pState && pState.inEffluentPipe) {
+          // Proyectar estrictamente dentro del ducto horizontal o vertical de Qe
+          if (pt.x < R + 0.82) {
+            return new THREE.Vector3(clampValue(pt.x, R + 0.14, R + 0.90), yLaunder - 0.08, 0);
+          } else {
+            return new THREE.Vector3(R + 0.90, clampValue(pt.y, yLaunder - 1.54, yLaunder - 0.08), 0);
+          }
+        }
+        if (pState && pState.inLaunder) {
+          // Proyectar sobre el canal anular de rebose
+          const ang = Math.atan2(pt.z, pt.x);
+          const rCh = clampValue(Math.sqrt(pt.x * pt.x + pt.z * pt.z), R - 0.08, R + 0.11);
+          return new THREE.Vector3(Math.cos(ang) * rCh, yLaunder, Math.sin(ang) * rCh);
+        }
+        // Interior del tanque clarificador
+        const ang = Math.atan2(pt.z, pt.x);
+        const rIn = clampValue(Math.sqrt(pt.x * pt.x + pt.z * pt.z), 0.16, R - 0.06);
+        const yIn = clampValue(pt.y, floorY + 0.01, yFloor + H - 0.05);
+        return new THREE.Vector3(Math.cos(ang) * rIn, yIn, Math.sin(ang) * rIn);
+      } else if (state.equipo === 2) {
+        const R = 1.22, yConeBot = 0.45, H_cone = 1.05, yJoin = yConeBot + H_cone, yTop = yJoin + 1.55;
+        const yIn = clampValue(pt.y, yConeBot + 0.10, yTop - 0.06);
+        const maxR = yIn < yJoin
+          ? Math.max(0.11, ((yIn - yConeBot) / H_cone) * (R - 0.07))
+          : (R - 0.07);
+        const ang = Math.atan2(pt.z, pt.x);
+        const rIn = clampValue(Math.sqrt(pt.x * pt.x + pt.z * pt.z), 0, maxR);
+        return new THREE.Vector3(Math.cos(ang) * rIn, yIn, Math.sin(ang) * rIn);
+      } else {
+        const rotorY = 1.38;
+        const xIn = clampValue(pt.x, -1.48, 1.38);
+        let rWall = 0.51;
+        let rMinHub = 0.21;
+        if (xIn > 0.42) {
+          const frac = clampValue((xIn - 0.42) / 0.96, 0, 1);
+          rWall = 0.51 - frac * (0.51 - 0.21);
+          rMinHub = 0.21 - frac * (0.21 - 0.13);
+        }
+        const ry = pt.y - rotorY;
+        const ang = Math.atan2(pt.z, ry);
+        const rIn = clampValue(Math.sqrt(ry * ry + pt.z * pt.z), rMinHub, rWall);
+        return new THREE.Vector3(xIn, rotorY + Math.cos(ang) * rIn, Math.sin(ang) * rIn);
+      }
+    }
+
+    function clearAllParticleTrails() {
+      particlesData.forEach(p => {
+        p.history = [];
+        if (p.trailLine) {
+          p.trailLine.visible = false;
+        }
+      });
+    }
+
+    function buildParticles3D() {
+      if (particlesInstancedMesh) scene.remove(particlesInstancedMesh);
+      while (trailsGroup.children.length > 0) trailsGroup.remove(trailsGroup.children[0]);
+      particlesData = [];
+
+      const geo = new THREE.SphereGeometry(0.036, 8, 8);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      particlesInstancedMesh = new THREE.InstancedMesh(geo, mat, N_MAX_PARTICLES);
+      particlesInstancedMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      scene.add(particlesInstancedMesh);
+
+      for (let i = 0; i < N_MAX_PARTICLES; i++) {
+        let trailLine = null;
+        if (i < 280) {
+          const trailGeo = new THREE.BufferGeometry();
+          const trailPositions = new Float32Array(TRAIL_MAX_LEN * 3);
+          trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+          const trailMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 });
+          trailLine = new THREE.Line(trailGeo, trailMat);
+          trailLine.visible = false;
+          trailsGroup.add(trailLine);
+        }
+
+        const p = {
+          index: i,
+          active: false,
+          pos: new THREE.Vector3(0, -50, 0),
+          colorHex: 0xfbbf24,
+          trailLine,
+          history: [],
+          classIndex: 0,
+          Dp_um: 100,
+          us_p: 0.007,
+          ut_p: 0.0089,
+          tau_p: 0.002,
+          eff_p: 100,
+          r: 0, y: 0, x: 0,
+          vx: 0, vy: 0, vz: 0,
+          theta: 0,
+          ageSec: 0,
+          escaping: false,
+          inLaunder: false,
+          inEffluentPipe: false,
+          launderSide: 1,
+          pipeProgress: 0,
+          settled: false,
+          onFloorRake: false,
+          onWall: false,
+          collisionFlash: 0,
+          sizeScale: 1.0
+        };
+        particlesData.push(p);
+      }
+
+      resetParticlesAndSludge();
+    }
+
+    function assignParticleClassProps(p) {
+      const cls = sampleParticleClass();
+      p.classIndex = cls.classIndex;
+      p.Dp_um = cls.Dp_um;
+      p.us_p = cls.us;
+      p.ut_p = cls.ut;
+      p.tau_p = cls.tau_acc;
+      p.eff_p = cls.eff_i;
+      p.sizeScale = getVisualScaleForDp(cls.Dp_um);
+    }
+
+    function getTargetActiveCount() {
+      if (state.equipo === 2 || state.equipo === 3) return 160;
+      const qNorm = (state.Q_m3h - 10) / 240;
+      const cvNorm = state.Cv / 0.45;
+      return Math.min(N_MAX_PARTICLES, Math.round(95 + qNorm * 220 + cvNorm * 285));
+    }
+
+    function spawnFromSpecificNozzle(p, dir, nozzleIdx, jitterR) {
+      const R = 1.95, yFloor = 0.35, H = H_3D_U;
+      assignParticleClassProps(p);
+
+      p.active = true;
+      p.ageSec = 0.0;
+      p.escaping = false;
+      p.inLaunder = false;
+      p.inEffluentPipe = false;
+      p.pipeProgress = 0;
+      p.settled = false;
+      p.onFloorRake = false;
+      p.onWall = false;
+      p.collisionFlash = 0;
+      p.vx = 0; p.vy = 0; p.vz = 0;
+      p.history = [];
+
+      const localX = dir * (0.32 + nozzleIdx * 0.28) + (Math.random() - 0.5) * jitterR;
+      const localZ = dir * 0.055 + (Math.random() - 0.5) * 0.03;
+      const exp = state.explodePercent / 100;
+      const localY = Math.min(yFloor + H - 0.06, (yFloor + H + 0.12 + exp * 0.85) - 0.16 - Math.random() * 0.03);
+
+      const rotY = state.sprinklerRotY;
+      const worldX = localX * Math.cos(rotY) + localZ * Math.sin(rotY);
+      const worldZ = -localX * Math.sin(rotY) + localZ * Math.cos(rotY);
+
+      p.r = clampValue(Math.sqrt(worldX * worldX + worldZ * worldZ), 0.18, R - 0.08);
+      p.theta = Math.atan2(worldZ, worldX);
+      p.y = localY;
+      p.pos.set(Math.cos(p.theta) * p.r, p.y, Math.sin(p.theta) * p.r);
+      p.colorHex = 0x38bdf8;
+
+      if (p.trailLine) {
+        p.trailLine.visible = state.showTrajectories;
+        for (let k = 0; k < TRAIL_MAX_LEN; k++) p.history.push(p.pos.clone());
+      }
+    }
+
+    function emitContinuousStream(dtSub) {
+      const targetActive = getTargetActiveCount();
+      let activeCount = 0;
+      for (let i = 0; i < N_MAX_PARTICLES; i++) {
+        if (particlesData[i].active) activeCount++;
+      }
+      if (activeCount >= targetActive) return;
+
+      const feedRatePerSec = 22 + (state.Q_m3h / 250) * 75 + (state.Cv / 0.45) * 95;
+      state.nozzlePulseAcc += feedRatePerSec * dtSub;
+
+      const toSpawn = Math.floor(state.nozzlePulseAcc);
+      if (toSpawn <= 0) return;
+      state.nozzlePulseAcc -= toSpawn;
+
+      let cursor = 0;
+      for (let s = 0; s < toSpawn; s++) {
+        if (activeCount >= targetActive) break;
+        while (cursor < N_MAX_PARTICLES && particlesData[cursor].active) {
+          cursor++;
+        }
+        if (cursor >= N_MAX_PARTICLES) break;
+
+        const pFree = particlesData[cursor];
+        cursor++;
+        activeCount++;
+
+        const dir = Math.random() < 0.5 ? -1 : 1;
+        const nozzleIdx = 1 + Math.floor(Math.random() * 5);
+        spawnFromSpecificNozzle(pFree, dir, nozzleIdx, 0.035);
+
+        const fracStep = Math.random() * dtSub;
+        pFree.ageSec = fracStep;
+        pFree.y = Math.max(0.35 + state.lodoNivel * 2 + 0.02, pFree.y - (pFree.us_p * M_TO_3D) * fracStep);
+        pFree.pos.y = pFree.y;
+        if (pFree.trailLine) {
+          for (let k = 0; k < TRAIL_MAX_LEN; k++) pFree.history[k].copy(pFree.pos);
+        }
+      }
+    }
+
+    function resetSingleParticle(p, randomInit, shouldActivate = true) {
+      p.active = shouldActivate;
+      if (!shouldActivate) {
+        p.pos.set(0, -50, 0);
+        p.history = [];
+        if (p.trailLine) p.trailLine.visible = false;
+        return;
+      }
+
+      assignParticleClassProps(p);
+
+      p.ageSec = randomInit ? 10.0 : 0.0;
+      p.escaping = false;
+      p.inLaunder = false;
+      p.inEffluentPipe = false;
+      p.pipeProgress = 0;
+      p.settled = false;
+      p.onFloorRake = false;
+      p.onWall = false;
+      p.collisionFlash = 0;
+      p.vx = 0; p.vy = 0; p.vz = 0;
+      p.history = [];
+
+      if (state.equipo === 1) {
+        const R = 1.95, yFloor = 0.35, H = H_3D_U;
+        if (randomInit) {
+          p.theta = Math.random() * Math.PI * 2;
+          p.r = 0.25 + Math.random() * (R - 0.34);
+          p.y = (yFloor + state.lodoNivel * 2 + 0.04) + Math.random() * (H - 0.28);
+          p.pos.set(Math.cos(p.theta) * p.r, p.y, Math.sin(p.theta) * p.r);
+        } else {
+          const dir = Math.random() < 0.5 ? -1 : 1;
+          const nozzleIdx = 1 + Math.floor(Math.random() * 5);
+          spawnFromSpecificNozzle(p, dir, nozzleIdx, 0.04);
+          return;
+        }
+      } else if (state.equipo === 2) {
+        const R = 1.22, yConeBot = 0.45, H_cone = 1.05, yJoin = yConeBot + H_cone, H_cyl = 1.55;
+        p.theta = Math.random() * Math.PI * 2;
+        p.y = (yConeBot + 0.22) + Math.random() * (H_cone + H_cyl - 0.30);
+        const maxR = p.y < yJoin
+          ? Math.max(0.14, ((p.y - yConeBot) / H_cone) * (R - 0.08))
+          : (R - 0.08);
+        p.r = Math.sqrt(Math.random()) * maxR;
+        p.pos.set(Math.cos(p.theta) * p.r, p.y, Math.sin(p.theta) * p.r);
+      } else {
+        const rotorY = 1.38;
+        p.theta = Math.random() * Math.PI * 2;
+        p.x = randomInit ? (-1.45 + Math.random() * 2.65) : (-1.45 + Math.random() * 0.20);
+        let rMaxLocal = 0.51;
+        if (p.x > 0.42) {
+          const frac = clampValue((p.x - 0.42) / 0.96, 0, 1);
+          rMaxLocal = 0.51 - frac * (0.51 - 0.21);
+        }
+        p.r = randomInit ? clampValue(0.22 + Math.random() * (rMaxLocal - 0.22), 0.22, rMaxLocal) : 0.22;
+        p.pos.set(p.x, rotorY + Math.cos(p.theta) * p.r, Math.sin(p.theta) * p.r);
+      }
+
+      if (p.trailLine) {
+        p.trailLine.visible = state.showTrajectories;
+        for (let k = 0; k < TRAIL_MAX_LEN; k++) p.history.push(p.pos.clone());
+      }
+    }
+
+    function updateParticleTrail(p) {
+      if (!p.trailLine) return;
+      p.trailLine.visible = state.showTrajectories && p.active;
+      if (!p.trailLine.visible) return;
+
+      const safePos = clampPointToEquipmentBounds(p.pos, p);
+
+      if (p.history.length === 0) {
+        for (let k = 0; k < TRAIL_MAX_LEN; k++) p.history.push(safePos.clone());
+      } else {
+        // Si hubo teletransporte (reciclaje desde salida hasta boquilla), reiniciar historial limpio
+        if (p.history[0].distanceTo(safePos) > 0.65) {
+          p.history = [];
+          for (let k = 0; k < TRAIL_MAX_LEN; k++) p.history.push(safePos.clone());
+        } else {
+          p.history.pop();
+          p.history.unshift(safePos.clone());
+        }
+      }
+
+      const posAttr = p.trailLine.geometry.attributes.position;
+      for (let k = 0; k < TRAIL_MAX_LEN; k++) {
+        const pt = clampPointToEquipmentBounds(p.history[k] || safePos, p);
+        posAttr.setXYZ(k, pt.x, pt.y, pt.z);
+      }
+      posAttr.needsUpdate = true;
+      p.trailLine.material.color.setHex(p.colorHex);
+    }
+
+    function syncInstancedMesh() {
+      let activeCount = 0;
+      for (let i = 0; i < N_MAX_PARTICLES; i++) {
+        const p = particlesData[i];
+        if (!p.active) {
+          dummyPos.set(0, -50, 0);
+          dummyScale.setScalar(0.0001);
+        } else {
+          activeCount++;
+          dummyPos.copy(p.pos);
+          dummyScale.setScalar(p.sizeScale);
+        }
+        dummyMatrix.compose(dummyPos, dummyQuat, dummyScale);
+        particlesInstancedMesh.setMatrixAt(i, dummyMatrix);
+        tempColor.setHex(p.colorHex);
+        particlesInstancedMesh.setColorAt(i, tempColor);
+      }
+      particlesInstancedMesh.instanceMatrix.needsUpdate = true;
+      if (particlesInstancedMesh.instanceColor) particlesInstancedMesh.instanceColor.needsUpdate = true;
+      document.getElementById('lbl-active-particles').textContent = `${activeCount} / ${N_MAX_PARTICLES}`;
+    }
+
+    function buildPipeFlowParticles3D() {
+      while (pipeFlowGroup.children.length > 0) pipeFlowGroup.remove(pipeFlowGroup.children[0]);
+      pipeStreamParticles = [];
+
+      const geo = new THREE.SphereGeometry(0.036, 8, 8);
+      for (let i = 0; i < 36; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
+        const mesh = new THREE.Mesh(geo, mat);
+        pipeFlowGroup.add(mesh);
+        pipeStreamParticles.push({ mesh, type: 'effluent', phase: i / 36 });
+      }
+      for (let i = 0; i < 24; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: 0x92400e });
+        const mesh = new THREE.Mesh(geo, mat);
+        pipeFlowGroup.add(mesh);
+        pipeStreamParticles.push({ mesh, type: 'sludge', phase: i / 24 });
+      }
+    }
+
+    function updatePipeStreamVisuals(dtSim) {
+      pipeFlowGroup.visible = (state.equipo === 1);
+      if (state.equipo !== 1) return;
+
+      const R = 1.95, yFloor = 0.35, H = H_3D_U;
+      const exp = state.explodePercent / 100;
+      const speedEff = (0.14 + (state.fisica.Qe_m3h / 250) * 0.45) * dtSim;
+      const speedSludge = (0.16 + (state.fisica.Qu_m3h / 100) * 0.45) * dtSim;
+
+      const fluidHex = (FLUID_PRESETS[state.fluidPresetKey] || FLUID_PRESETS.agua20).hex;
+
+      pipeStreamParticles.forEach(sp => {
+        if (sp.type === 'effluent') {
+          sp.mesh.material.color.setHex(fluidHex);
+          sp.phase = (sp.phase + speedEff) % 1.0;
+          const yLaunder = yFloor + H - 0.08 + exp * 0.35;
+          if (sp.phase < 0.45) {
+            const t = sp.phase / 0.45;
+            const side = sp.mesh.id % 2 === 0 ? 1 : -1;
+            const ang = side * Math.PI * (1 - t);
+            const rCh = R + 0.015;
+            sp.mesh.position.set(Math.cos(ang) * rCh, yLaunder, Math.sin(ang) * rCh);
+          } else if (sp.phase < 0.65) {
+            const t = (sp.phase - 0.45) / 0.20;
+            sp.mesh.position.set(R + 0.15 + t * 0.75, yLaunder - 0.08, 0);
+          } else {
+            const t = (sp.phase - 0.65) / 0.35;
+            sp.mesh.position.set(R + 0.90, yLaunder - 0.08 - t * 1.46, 0);
+          }
+        } else {
+          sp.phase = (sp.phase + speedSludge) % 1.0;
+          const yBaseOff = -exp * 0.35;
+          if (sp.phase < 0.35) {
+            const t = sp.phase / 0.35;
+            sp.mesh.position.set(0, yFloor - 0.28 - t * 0.36 + yBaseOff, 0);
+          } else {
+            const t = (sp.phase - 0.35) / 0.65;
+            sp.mesh.position.set(t * 1.50, yFloor - 0.64 + yBaseOff, 0);
+          }
+        }
+      });
+    }
+
+    function resolveParticleCollisions() {
+      if (!state.collisionsEnabled) return;
+      if (state.equipo !== 3 && state.Cv <= 0.01) return;
+
+      const restitution = 0.65;
+
+      for (let i = 0; i < N_MAX_PARTICLES; i++) {
+        const a = particlesData[i];
+        if (!a.active || a.settled || a.onFloorRake || a.inLaunder || a.inEffluentPipe) continue;
+        const pa = a.pos;
+        const radA = 0.036 * a.sizeScale;
+
+        for (let j = i + 1; j < N_MAX_PARTICLES; j++) {
+          const b = particlesData[j];
+          if (!b.active || b.settled || b.onFloorRake || b.inLaunder || b.inEffluentPipe) continue;
+          const pb = b.pos;
+          const minDist = radA + 0.036 * b.sizeScale;
+
+          const dx = pb.x - pa.x;
+          if (Math.abs(dx) > minDist) continue;
+          const dz = pb.z - pa.z;
+          if (Math.abs(dz) > minDist) continue;
+          const dy = pb.y - pa.y;
+          const distSq = dx * dx + dy * dy + dz * dz;
+
+          if (distSq > 1e-7 && distSq < minDist * minDist) {
+            const dist = Math.sqrt(distSq);
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const nz = dz / dist;
+
+            const overlap = (minDist - dist) * 0.52;
+            pa.x -= nx * overlap; pa.y -= ny * overlap; pa.z -= nz * overlap;
+            pb.x += nx * overlap; pb.y += ny * overlap; pb.z += nz * overlap;
+
+            const impulse = 0.012 * restitution * (state.equipo === 3 ? 1.2 : (0.5 + state.Cv * 2));
+            a.vx -= nx * impulse; a.vy -= ny * impulse * 0.4; a.vz -= nz * impulse;
+            b.vx += nx * impulse; b.vy += ny * impulse * 0.4; b.vz += nz * impulse;
+
+            pa.copy(clampPointToEquipmentBounds(pa, a));
+            pb.copy(clampPointToEquipmentBounds(pb, b));
+
+            if (state.equipo === 1 || state.equipo === 2) {
+              a.r = Math.sqrt(pa.x * pa.x + pa.z * pa.z);
+              a.theta = Math.atan2(pa.z, pa.x);
+              a.y = pa.y;
+              b.r = Math.sqrt(pb.x * pb.x + pb.z * pb.z);
+              b.theta = Math.atan2(pb.z, pb.x);
+              b.y = pb.y;
+            } else {
+              const rya = pa.y - 1.38;
+              a.r = Math.sqrt(rya * rya + pa.z * pa.z);
+              a.theta = Math.atan2(pa.z, rya);
+              const ryb = pb.y - 1.38;
+              b.r = Math.sqrt(ryb * ryb + pb.z * pb.z);
+              b.theta = Math.atan2(pb.z, ryb);
+            }
+
+            a.collisionFlash = 14;
+            b.collisionFlash = 14;
+            collisionAccumulator++;
+          }
+        }
+      }
+    }
+
+    function buildForceVectors3D() {
+      while (forceVectorsGroup.children.length > 0) forceVectorsGroup.remove(forceVectorsGroup.children[0]);
+
+      const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 20), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+      forceVectorsGroup.add(sphere);
+
+      if (state.equipo === 3) {
+        const arrowFc = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), 0.72, 0xef4444, 0.18, 0.12);
+        const arrowFd = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 0), 0.72, 0x22c55e, 0.18, 0.12);
+        forceVectorsGroup.add(arrowFc, arrowFd);
+        forceVectorsGroup.position.set(-0.55, 1.65, 0);
+      } else {
+        const arrowDown = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 0), 0.78, 0xef4444, 0.18, 0.12);
+        const arrowUp = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), 0.78, 0x22c55e, 0.18, 0.12);
+        forceVectorsGroup.add(arrowDown, arrowUp);
+        forceVectorsGroup.position.set(0, 1.55, 0);
+      }
+    }
+
+    // =========================================================================
+    // 5. RAYCASTING, VUELO DE CÁMARA Y GRÁFICAS DE INGENIERÍA
+    // =========================================================================
+    function onCanvasClick(event) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouseNDC.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      mouseNDC.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(mouseNDC, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      if (hits.length > 0 && hits[0].object.userData?.title) {
+        const d = hits[0].object.userData;
+        document.getElementById('insp-title').textContent = d.title;
+        document.getElementById('insp-sub').textContent = d.sub;
+        document.getElementById('insp-desc').textContent = d.desc;
+      }
+    }
+
+    function flyCameraTo(view) {
+      cameraAnim.active = true;
+      const cy = state.equipo === 2 ? 1.85 : 1.45;
+      if (view === 'iso') {
+        cameraAnim.targetLookAt = new THREE.Vector3(0, cy, 0);
+        cameraAnim.targetPos = new THREE.Vector3(5.3, cy + 2.5, 5.8);
+      } else if (view === 'side') {
+        cameraAnim.targetLookAt = new THREE.Vector3(0, cy, 0);
+        cameraAnim.targetPos = new THREE.Vector3(0, cy, 7.2);
+      } else if (view === 'top') {
+        cameraAnim.targetLookAt = new THREE.Vector3(0, cy, 0);
+        cameraAnim.targetPos = new THREE.Vector3(0, cy + 7.2, 0.15);
+      } else if (view === 'detail') {
+        cameraAnim.targetLookAt = new THREE.Vector3(state.equipo === 3 ? 0.6 : 1.75, 1.95, 0);
+        cameraAnim.targetPos = new THREE.Vector3(state.equipo === 3 ? 2.4 : 3.9, 2.75, 2.6);
+      }
+    }
+
+    function switchChartTab(tab) {
+      state.chartTab = tab;
+      document.getElementById('btn-tab-eff').className = tab === 'eff'
+        ? 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-600 text-white'
+        : 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-400';
+      document.getElementById('btn-tab-ut').className = tab === 'ut'
+        ? 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-600 text-white'
+        : 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-400';
+      updateEngineeringChart();
+    }
+
+    function updateEngineeringChart() {
+      const f = state.fisica;
+      if (engineeringChart) engineeringChart.destroy();
+
+      if (state.chartTab === 'eff' && state.equipo === 1) {
+        document.getElementById('chart-title').textContent = `Eficiencia Captación (%) vs Dp (Corte ≈ ${f.Dp_corte_um.toFixed(0)} µm)`;
+        const labels = [], dataEff = [];
+        const maxDp = Math.max(250, Math.ceil(f.Dp_corte_um * 1.8));
+        for (let i = 1; i <= 14; i++) {
+          const dpTest = Math.round((i / 14) * maxDp);
+          labels.push(`${dpTest} µm`);
+          const res = calcularFisicaVelocidad(dpTest, 9.81);
+          const eff = Math.max(0, Math.min(100, (res.us / Math.max(f.v_rebose, 1e-9)) * 100));
+          dataEff.push(Number(eff.toFixed(1)));
+        }
+
+        engineeringChart = new Chart(document.getElementById('chartTransient'), {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: 'Captación [%]',
+              data: dataEff,
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.16)',
+              fill: true,
+              borderWidth: 2,
+              pointRadius: 2,
+              tension: 0.25
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: '#64748b', maxTicksLimit: 5, font: { size: 9 } }, grid: { display: false } },
+              y: { min: 0, max: 100, ticks: { color: '#94a3b8', maxTicksLimit: 4, font: { size: 9 } }, grid: { color: '#1e293b' } }
+            }
+          }
+        });
+      } else {
+        document.getElementById('chart-title').textContent = 'Curva Transitoria de Caída u(t) vs Tiempo (Ec. 7.29)';
+        const tau = Math.max(0.0005, f.tau_acc || 0.002);
+        const tMax = Math.min(1.0, tau * 5);
+        const labels = [], dataU = [];
+
+        for (let i = 0; i <= 15; i++) {
+          const t = (i / 15) * tMax;
+          labels.push((t * 1000).toFixed(1) + ' ms');
+          const u_t = f.us * (1 - Math.exp(-t / tau));
+          dataU.push(Number((u_t * 1000).toFixed(3)));
+        }
+
+        engineeringChart = new Chart(document.getElementById('chartTransient'), {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: 'Velocidad u(t) [mm/s]',
+              data: dataU,
+              borderColor: '#38bdf8',
+              backgroundColor: 'rgba(56, 189, 248, 0.15)',
+              fill: true,
+              borderWidth: 2,
+              pointRadius: 0,
+              tension: 0.25
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: '#64748b', maxTicksLimit: 4, font: { size: 9 } }, grid: { display: false } },
+              y: { ticks: { color: '#94a3b8', maxTicksLimit: 4, font: { size: 9 } }, grid: { color: '#1e293b' } }
+            }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 6. CONTROLES POLIDISPERSOS (CAP. 28) Y SINCRONIZACIÓN UI
+    // =========================================================================
+    function setParticleMode(mode) {
+      state.particleMode = mode;
+      document.getElementById('btn-mode-mono').className = mode === 'mono'
+        ? 'py-1 px-2 rounded-md font-bold bg-amber-500 text-slate-950 transition'
+        : 'py-1 px-2 rounded-md font-semibold text-slate-400 hover:text-white transition';
+      document.getElementById('btn-mode-poly').className = mode === 'poly'
+        ? 'py-1 px-2 rounded-md font-bold bg-amber-500 text-slate-950 transition'
+        : 'py-1 px-2 rounded-md font-semibold text-slate-400 hover:text-white transition';
+
+      document.getElementById('mono-dp-box').classList.toggle('hidden', mode !== 'mono');
+      document.getElementById('poly-psd-box').classList.toggle('hidden', mode !== 'poly');
+
+      updateAllUI();
+      reassignActiveParticlesClasses();
+    }
+
+    function cambiarPsdPreset(presetKey) {
+      state.psdPreset = presetKey;
+      if (presetKey !== 'custom' && PSD_PRESETS[presetKey]) {
+        const cfg = PSD_PRESETS[presetKey];
+        document.getElementById('inp_psd_dpi').value = cfg.Dpi.join(', ');
+        document.getElementById('inp_psd_xi').value = cfg.xi.map(v => v.toFixed(2)).join(', ');
+        state.psdFractions = cfg.Dpi.map((dp, i) => ({ Dp_um: dp, xi: cfg.xi[i] }));
+        updateAllUI();
+        reassignActiveParticlesClasses();
+      }
+    }
+
+    function applyCustomPsd() {
+      document.getElementById('sel_psd_preset').value = 'custom';
+      const rawD = document.getElementById('inp_psd_dpi').value.split(',').map(s => parseFloat(s.trim())).filter(n => !isNaN(n) && n > 0);
+      const rawX = document.getElementById('inp_psd_xi').value.split(',').map(s => parseFloat(s.trim())).filter(n => !isNaN(n) && n > 0);
+
+      if (rawD.length === 0 || rawD.length !== rawX.length) return;
+      const sumX = rawX.reduce((a, b) => a + b, 0);
+      if (sumX <= 0) return;
+
+      state.psdFractions = rawD.map((dp, idx) => ({
+        Dp_um: clampValue(dp, 0.5, 2000),
+        xi: rawX[idx] / sumX
+      }));
+      document.getElementById('inp_psd_xi').value = state.psdFractions.map(f => f.xi.toFixed(2)).join(', ');
+
+      updateAllUI();
+      reassignActiveParticlesClasses();
+    }
+
+    function reassignActiveParticlesClasses() {
+      particlesData.forEach(p => {
+        if (p.active) {
+          assignParticleClassProps(p);
+        }
+      });
+      if (particlesInstancedMesh) syncInstancedMesh();
+    }
+
+    function syncInputs(key, val) {
+      val = parseFloat(val);
+      if (key === 'Dp') state.Dp_um = clampValue(val, 1, 1500);
+      if (key === 'rhop') state.rho_p = clampValue(val, 1050, 7500);
+      if (key === 'phis') state.phi_s = clampValue(val, 0.4, 1.0);
+      if (key === 'mu') state.mu_cP = clampValue(val, 0.5, 60);
+      if (key === 'Cv') state.Cv = clampValue(val, 0, 45) / 100;
+      if (key === 'Q') state.Q_m3h = clampValue(val, 10, 250);
+      if (key === 'Qu') state.Qu_pct = clampValue(val, 5, 40);
+      if (key === 'rpm') state.rpm = clampValue(val, 500, 5000);
+      syncSlidersFromState();
+      updateAllUI();
+      reassignActiveParticlesClasses();
+      buildEquipment3D();
+    }
+
+    function cambiarFluidoPreset(preset) {
+      state.fluidPresetKey = preset;
+      const cfg = FLUID_PRESETS[preset] || FLUID_PRESETS.agua20;
+      state.rho_f = cfg.rho_f;
+      state.mu_cP = clampValue(cfg.mu, 0.5, 60);
+      syncSlidersFromState();
+
+      document.getElementById('fluid-color-dot').className = `w-2.5 h-2.5 rounded-full ${cfg.cssDot}`;
+      document.getElementById('legend-fluid-name').textContent = `Medio continuo: ${cfg.label}`;
+
+      updateAllUI();
+      reassignActiveParticlesClasses();
+      buildEquipment3D();
+    }
+
+    function toggleFluidVisual() {
+      state.showFluidVisual = !state.showFluidVisual;
+      const btn = document.getElementById('btnToggleFluid');
+      if (state.showFluidVisual) {
+        btn.textContent = 'Fluido: ON';
+        btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white border border-sky-400 shadow transition';
+      } else {
+        btn.textContent = 'Fluido: OFF';
+        btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition';
+      }
+      if (fluidVisualGroup) fluidVisualGroup.visible = state.showFluidVisual;
+    }
+
+    function toggleTrajectories() {
+      state.showTrajectories = !state.showTrajectories;
+      const btn = document.getElementById('btnToggleTrails');
+      if (state.showTrajectories) {
+        btn.textContent = 'Trayectorias: ON';
+        btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-600 text-white border border-cyan-400 shadow transition';
+      } else {
+        btn.textContent = 'Trayectorias: OFF';
+        btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition';
+      }
+
+      particlesData.forEach(p => {
+        if (p.trailLine) {
+          p.trailLine.visible = state.showTrajectories && p.active;
+          if (p.trailLine.visible) {
+            const safePos = clampPointToEquipmentBounds(p.pos, p);
+            p.history = [];
+            for (let k = 0; k < TRAIL_MAX_LEN; k++) p.history.push(safePos.clone());
+            updateParticleTrail(p);
+          }
+        }
+      });
+    }
+
+    function selectEquipment(num) {
+      state.equipo = num;
+      [1, 2, 3].forEach(i => {
+        const btn = document.getElementById(`btn-eq-${i}`);
+        btn.className = i === num
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-600 text-white border border-cyan-400 shadow transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition';
+      });
+
+      const subs = {
+        1: 'Clarificador Continuo (H_real = 3.0 m) — Alimentación continua en 10 boquillas • Rebose físico por canaleta Qe',
+        2: 'Sedimentador Discontinuo / Batch Cilíndrico-Cónico — Lote cerrado con tapa y boquillas; sobrenadante limpio sobre Z(t)',
+        3: 'Centrífuga Decantadora — Migración radial centrífuga vr(r) ∝ ω²·r y transporte helicoidal en la pared r₂'
+      };
+      document.getElementById('eq-subtitle').textContent = subs[num];
+
+      document.getElementById('btn-reset-batch').textContent = num === 2 ? '🔄 Reiniciar Lote' : '🔄 Reiniciar Flujo';
+      document.getElementById('ctrl-cv-box').classList.toggle('hidden', num === 3);
+      document.getElementById('ctrl-q-box').classList.toggle('hidden', num !== 1);
+      document.getElementById('ctrl-rpm-box').classList.toggle('hidden', num !== 3);
+      document.getElementById('panel-mass-balance').classList.toggle('hidden', num !== 1);
+
+      if (num === 3 && state.Dp_um > 40) {
+        state.Dp_um = 8;
+      } else if (num !== 3 && state.Dp_um < 25) {
+        state.Dp_um = 100;
+      }
+
+      if (num === 2 && state.Cv === 0) {
+        state.Cv = 0.15;
+      }
+
+      state.chartTab = num === 1 ? 'eff' : 'ut';
+
+      syncSlidersFromState();
+      updateAllUI();
+      resetParticlesAndSludge();
+      buildEquipment3D();
+      buildForceVectors3D();
+    }
+
+    function togglePause() {
+      state.paused = !state.paused;
+      const btn = document.getElementById('btn-pause');
+      if (state.paused) {
+        btn.innerHTML = '<span>▶ REANUDAR</span>';
+        btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md transition flex items-center gap-1.5';
+        forceVectorsGroup.visible = true;
+      } else {
+        btn.innerHTML = '<span>⏸ PAUSAR</span>';
+        btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md transition flex items-center gap-1.5';
+        forceVectorsGroup.visible = false;
+        lastFrameTime = performance.now();
+      }
+    }
+
+    function resetParticlesAndSludge() {
+      state.simTimeSec = 0.0;
+      state.lodoNivel = 0.08;
+      state.interfaseKynch = 0.0;
+      state.batchSettledCount = 0;
+      clearAllParticleTrails();
+
+      if (lodoMeshObj) {
+        if (state.equipo === 1) {
+          lodoMeshObj.scale.y = state.lodoNivel * 2;
+          lodoMeshObj.position.y = 0.35 + state.lodoNivel;
+        } else if (state.equipo === 2) {
+          lodoMeshObj.scale.set(0.55, 0.55, 0.55);
+          lodoMeshObj.position.y = 0.45 + 1.05 * 0.22;
+        }
+      }
+      if (interfaseMeshObj) interfaseMeshObj.position.y = 3.00;
+
+      const initActive = getTargetActiveCount();
+      particlesData.forEach((p, idx) => {
+        resetSingleParticle(p, true, idx < initActive);
+      });
+      if (particlesInstancedMesh) syncInstancedMesh();
+    }
+
+    function loadValidationExample() {
+      selectEquipment(1);
+      state.fluidPresetKey = 'agua20';
+      document.getElementById('sel_fluido').value = 'agua20';
+      state.Dp_um = 100;
+      state.rho_p = 2650;
+      state.rho_f = 1000;
+      state.mu_cP = 1.0;
+      state.phi_s = 1.0;
+      state.Cv = 0.05;
+      state.Q_m3h = 80;
+      state.Qu_pct = 15;
+
+      syncSlidersFromState();
+      updateAllUI();
+      resetParticlesAndSludge();
+      buildEquipment3D();
+    }
+
+    function setRenderMode(mode) {
+      state.renderMode = mode;
+      ['solid', 'xray', 'blueprint'].forEach((m, i) => {
+        const id = ['btnViewSolid', 'btnViewXray', 'btnViewBlueprint'][i];
+        document.getElementById(id).className = m === mode
+          ? 'px-2.5 py-1 rounded-md font-medium bg-cyan-600 text-white transition'
+          : 'px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-white transition';
+      });
+      buildEquipment3D();
+    }
+
+    function updateClipping(val) {
+      state.clipPercent = clampValue(val, 0, 80);
+      document.getElementById('valClip').textContent = state.clipPercent === 0 ? '0%' : `${state.clipPercent}%`;
+      buildEquipment3D();
+    }
+
+    function updateExplode(val) {
+      state.explodePercent = clampValue(val, 0, 100);
+      document.getElementById('valExplode').textContent = `${state.explodePercent}%`;
+      clearAllParticleTrails();
+      buildEquipment3D();
+    }
+
+    function updateTimeScale(val) {
+      state.timeScale = clampValue(val, 0.5, 100);
+      document.getElementById('valTimeScale').textContent = state.timeScale === 1.0 ? '1.0x (Tiempo Real)' : `${state.timeScale.toFixed(1)}x`;
+    }
+
+    function setQuickTimeScale(val) {
+      document.getElementById('inputTimeScale').value = val;
+      updateTimeScale(val);
+    }
+
+    function toggleDimensions() {
+      state.showDimensions = !state.showDimensions;
+      document.getElementById('btnToggleDims').textContent = `Cotas: ${state.showDimensions ? 'ON' : 'OFF'}`;
+      renderDimensionDOM();
+    }
+
+    function renderDimensionDOM() {
+      const c = document.getElementById('dimLabelsContainer');
+      c.innerHTML = '';
+      if (!state.showDimensions) return;
+      dimensionAnchors.forEach(a => {
+        const el = document.createElement('div');
+        el.id = a.id;
+        el.className = `cad-dimension-label ${a.warm ? 'warm' : ''}`;
+        el.textContent = a.text;
+        c.appendChild(el);
+      });
+    }
+
+    function updateDimensionPositions() {
+      if (!state.showDimensions || !camera) return;
+      const c = document.getElementById('canvasContainer');
+      const w = c.clientWidth, h = c.clientHeight;
+      dimensionAnchors.forEach(a => {
+        const el = document.getElementById(a.id);
+        if (!el) return;
+        const p = a.pos.clone().project(camera);
+        if (p.z > 1) el.style.opacity = '0';
+        else {
+          el.style.left = `${(p.x * 0.5 + 0.5) * w}px`;
+          el.style.top = `${(-p.y * 0.5 + 0.5) * h}px`;
+          el.style.opacity = '1';
+        }
+      });
+    }
+
+    function formatSimClock(sec) {
+      const mins = Math.floor(sec / 60);
+      const rem = sec % 60;
+      return `${String(mins).padStart(2, '0')}:${rem < 10 ? '0' : ''}${rem.toFixed(1)} s`;
+    }
+
+    function updateAllUI() {
+      calcularFisicaMcCabe();
+      const f = state.fisica;
+
+      document.getElementById('lbl_Dp').textContent = `${state.Dp_um} µm`;
+      document.getElementById('lbl_rhop').textContent = `${state.rho_p} kg/m³`;
+      document.getElementById('lbl_phis').textContent = state.phi_s >= 0.99 ? '1.00 (Esfera)' : `${state.phi_s.toFixed(2)} (Irregular)`;
+      document.getElementById('lbl_mu').textContent = `${state.mu_cP.toFixed(2)} cP`;
+      document.getElementById('lbl_Cv').textContent = state.Cv === 0 ? '0.00 (Libre)' : `${state.Cv.toFixed(2)} (${(state.Cv * 100).toFixed(0)}% vol)`;
+      document.getElementById('lbl_Q').textContent = `${state.Q_m3h} m³/h`;
+      document.getElementById('lbl_Qu_pct').textContent = `${state.Qu_pct}% (${f.Qu_m3h.toFixed(1)} m³/h)`;
+      document.getElementById('lbl_rpm').textContent = `${state.rpm} RPM`;
+
+      if (state.particleMode === 'poly' && f.polyStats) {
+        const ps = f.polyStats;
+        document.getElementById('lbl_Ds').textContent = `${ps.Ds_um.toFixed(1)} µm`;
+        document.getElementById('lbl_Dw').textContent = `${ps.Dw_um.toFixed(1)} µm`;
+        document.getElementById('lbl_Dv').textContent = `${ps.Dv_um.toFixed(1)} µm`;
+
+        const tbl = document.getElementById('psd-fractions-table');
+        tbl.innerHTML = ps.fracResults.map(fr => `
+          <div class="flex items-center justify-between text-slate-300 bg-slate-950/80 px-1.5 py-0.5 rounded">
+            <span class="text-cyan-300">${fr.Dp_um}µm (${(fr.xi * 100).toFixed(0)}%)</span>
+            <span class="text-slate-400">${fr.regimen}</span>
+            <span class="${fr.eff_i < 95 ? 'text-rose-400' : 'text-emerald-400'}">η=${fr.eff_i.toFixed(0)}%</span>
+          </div>
+        `).join('');
+      }
+
+      const badge = document.getElementById('badge-regimen');
+      badge.textContent = f.regimen;
+      badge.className = f.regimen === 'Stokes'
+        ? 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+        : f.regimen === 'Transición' || f.regimen === 'Mixto (PSD)'
+          ? 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40'
+          : 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40';
+
+      document.getElementById('telemetry-header').textContent = state.particleMode === 'poly'
+        ? 'Telemetría Polidispersa (Cap. 28)'
+        : 'Telemetría Hidrodinámica (Cap. 7)';
+      document.getElementById('lbl-k-val').textContent = state.particleMode === 'poly' && f.polyStats
+        ? `Ds = ${f.polyStats.Ds_um.toFixed(1)} µm`
+        : `K = ${f.K.toFixed(2)}`;
+
+      document.getElementById('lbl-kpi1').textContent = state.particleMode === 'poly' ? 'Vel. Ponderada (ūs)' : 'Velocidad Real (us)';
+      document.getElementById('kpi-us').textContent = `${f.us.toExponential(3)} m/s`;
+      document.getElementById('kpi-re').textContent = `${f.Rep.toFixed(2)} | ${f.CD.toFixed(2)}`;
+
+      if (state.equipo === 1) {
+        document.getElementById('lbl-kpi2').textContent = state.particleMode === 'poly' ? 'Eficiencia Global (Σ xi·ηi)' : 'Eficiencia Captación (η ≤ 100%)';
+        document.getElementById('kpi-tsed').textContent = `${f.efCaptacion.toFixed(1)} %`;
+        document.getElementById('kpi-tsed').className = f.efCaptacion < 95
+          ? 'font-mono text-xs sm:text-sm text-rose-400'
+          : 'font-mono text-xs sm:text-sm text-emerald-300';
+        document.getElementById('lbl-kpi4').textContent = 'Caudales Qe / Qu';
+        document.getElementById('kpi-d4').textContent = `${f.Qe_m3h.toFixed(1)} / ${f.Qu_m3h.toFixed(1)} m³/h`;
+
+        const mb = f.massBalance;
+        document.getElementById('mb-in-tot').textContent = `${Math.round(mb.m_tot_in).toLocaleString()} kg/h`;
+        document.getElementById('mb-in-sol').textContent = `${Math.round(mb.m_sol_in).toLocaleString()} kg/h`;
+        document.getElementById('mb-in-conc').textContent = `${mb.Cm_in_gL.toFixed(1)} g/L (${(state.Cv * 100).toFixed(0)}%)`;
+
+        document.getElementById('mb-eff-tot').textContent = `${Math.round(mb.m_tot_eff).toLocaleString()} kg/h`;
+        document.getElementById('mb-eff-sol').textContent = `${Math.round(mb.m_sol_eff).toLocaleString()} kg/h`;
+        document.getElementById('mb-eff-conc').textContent = `${mb.Cm_eff_gL.toFixed(1)} g/L (${(mb.Cv_eff * 100).toFixed(1)}%)`;
+
+        document.getElementById('mb-und-tot').textContent = `${Math.round(mb.m_tot_und).toLocaleString()} kg/h`;
+        document.getElementById('mb-und-sol').textContent = `${Math.round(mb.m_sol_und).toLocaleString()} kg/h`;
+        document.getElementById('mb-und-conc').textContent = `${mb.Cm_und_gL.toFixed(1)} g/L (${(mb.Cv_und * 100).toFixed(1)}%)`;
+
+        document.getElementById('mb-rhom').textContent = `${mb.rho_m_in.toFixed(1)} kg/m³`;
+        document.getElementById('mb-liq-tot').textContent = `${Math.round(mb.m_liq_in).toLocaleString()} kg/h`;
+        document.getElementById('mb-closure-badge').textContent = `Δṁ = ${mb.closureError.toFixed(1)} kg/h`;
+      } else if (state.equipo === 2) {
+        document.getElementById('lbl-kpi2').textContent = 'Velocidad Terminal (ut)';
+        document.getElementById('kpi-tsed').textContent = `${f.ut.toExponential(3)} m/s`;
+        document.getElementById('lbl-kpi4').textContent = 'Porosidad (ε) / Exp. n';
+        document.getElementById('kpi-d4').textContent = `ε=${f.epsilon.toFixed(2)} | n=${f.n.toFixed(2)}`;
+      } else {
+        document.getElementById('lbl-kpi2').textContent = 'Velocidad Radial (ut)';
+        document.getElementById('kpi-tsed').textContent = `${f.ut.toExponential(3)} m/s`;
+        document.getElementById('lbl-kpi4').textContent = 'Factor G / Caudal qc';
+        document.getElementById('kpi-d4').textContent = `${f.FactorG.toFixed(0)} G | ${f.qc_Lh.toFixed(1)} L/h`;
+      }
+
+      const stBadge = document.getElementById('status-badge');
+      const alertBanner = document.getElementById('alert-banner');
+      if (state.particleMode === 'mono' && state.Dp_um <= 3 && state.equipo !== 3) {
+        stBadge.textContent = '⚠ EFECTO BROWNIANO';
+        stBadge.className = 'px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        alertBanner.classList.remove('hidden');
+        alertBanner.textContent = '⚠️ Dp ≤ 3 µm: El movimiento browniano interfiere con la sedimentación gravitacional. Use el Equipo 3 (Centrífuga Decanter).';
+      } else if (state.equipo === 1 && f.efCaptacion < 95) {
+        stBadge.textContent = state.particleMode === 'poly'
+          ? `⚠ CLASIFICACIÓN PSD (${f.efCaptacion.toFixed(1)}%)`
+          : `⚠ ARRASTRE (${f.efCaptacion.toFixed(1)}%)`;
+        stBadge.className = 'px-2.5 py-1 rounded-md text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+        alertBanner.classList.remove('hidden');
+        alertBanner.textContent = state.particleMode === 'poly'
+          ? `⚠️ Clasificación hidráulica activa (D_corte ≈ ${f.Dp_corte_um.toFixed(0)} µm): las fracciones finas (< D_corte) rebosan por la canaleta Qe mientras las gruesas sedimentan hacia el rastrillo.`
+          : `⚠️ Rebose activo (Qe/A = ${f.v_rebose.toExponential(2)} m/s > us = ${f.us.toExponential(2)} m/s). Observa las partículas rojas cruzando la canaleta y saliendo por la tubería Qe.`;
+      } else if (state.equipo === 2 && state.batchSettledCount >= 160) {
+        stBadge.textContent = '✓ LOTE SEDIMENTADO (100%)';
+        stBadge.className = 'px-2.5 py-1 rounded-md text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40';
+        alertBanner.classList.remove('hidden');
+        alertBanner.textContent = '✓ Todo el lote se ha compactado en el cono inferior (Zona D). Pulsa "Reiniciar Lote" para cargar un nuevo batch.';
+      } else {
+        stBadge.textContent = '✓ OPERACIÓN ESTABLE';
+        stBadge.className = 'px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        alertBanner.classList.add('hidden');
+      }
+
+      updateEngineeringChart();
+    }
+
+    // =========================================================================
+    // 7. ANIMACIÓN DE ONDAS + BUCLE FÍSICO CON TRAYECTORIAS CONFINADAS
+    // =========================================================================
+    function animateFluidSurface() {
+      if (!state.showFluidVisual || state.equipo !== 1 || !waterSurfaceMeshObj || !waterSurfaceBaseZ) return;
+      const geo = waterSurfaceMeshObj.geometry;
+      const posAttr = geo.attributes.position;
+      const waveAmp = 0.004 + (state.Q_m3h / 250) * 0.011;
+      const phase = state.simTimeSec * 3.2;
+
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i);
+        const vy = posAttr.getY(i);
+        const radial = Math.sqrt(vx * vx + vy * vy);
+        const ripple = Math.sin(radial * 11.0 - phase) * waveAmp;
+        posAttr.setZ(i, waterSurfaceBaseZ[i] + ripple);
+      }
+      posAttr.needsUpdate = true;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const now = performance.now();
+      const dtRealWall = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (cameraAnim.active && cameraAnim.targetPos && cameraAnim.targetLookAt) {
+        camera.position.lerp(cameraAnim.targetPos, 0.08);
+        controls.target.lerp(cameraAnim.targetLookAt, 0.08);
+        if (camera.position.distanceTo(cameraAnim.targetPos) < 0.04) cameraAnim.active = false;
+      }
+      if (controls) controls.update();
+
+      if (now - lastCollisionTick >= 1000) {
+        state.collisionRate = collisionAccumulator;
+        collisionAccumulator = 0;
+        lastCollisionTick = now;
+        document.getElementById('lbl-collision-count').textContent = `${state.collisionRate} choques/s`;
+      }
+
+      if (!state.paused) {
+        const dtSim = dtRealWall * state.timeScale;
+        state.simTimeSec += dtSim;
+        document.getElementById('lbl-sim-clock').textContent = formatSimClock(state.simTimeSec);
+
+        animateFluidSurface();
+        updatePipeStreamVisuals(dtSim);
+
+        const f = state.fisica;
+
+        const nSub = Math.min(45, Math.max(1, Math.ceil(dtSim / 0.045)));
+        const dtSub = dtSim / nSub;
+
+        for (let s = 0; s < nSub; s++) {
+          if (s % Math.max(1, Math.floor(nSub / 4)) === 0) {
+            resolveParticleCollisions();
+          }
+
+          if (state.equipo === 1) {
+            const R = 1.95, yFloor = 0.35, H = H_3D_U;
+            const exp = state.explodePercent / 100;
+            const yLaunder = yFloor + H - 0.08 + exp * 0.35;
+            const rTankMax = R - 0.06;
+            const rTankMin = 0.16;
+            const yTankTop = yFloor + H - 0.05;
+
+            const omegaSprinkler = (0.35 + (state.Q_m3h / 250) * 0.55) * dtSub;
+            state.sprinklerRotY += omegaSprinkler;
+            if (sprinklerObj) sprinklerObj.rotation.y = state.sprinklerRotY;
+
+            const rakeOmega = 0.22 * dtSub;
+            state.rakeAngle += rakeOmega;
+            if (rastrilloObj) rastrilloObj.rotation.y = state.rakeAngle;
+
+            emitContinuousStream(dtSub);
+
+            const floorY = yFloor + state.lodoNivel * 2;
+            const targetActive = getTargetActiveCount();
+            let activeNow = 0;
+
+            particlesData.forEach(p => {
+              if (!p.active) return;
+              activeNow++;
+              p.ageSec += dtSub;
+
+              const tau = Math.max(1e-4, p.tau_p || 0.002);
+              const us_part = p.us_p;
+              const eff_part = p.eff_p;
+
+              if (p.inEffluentPipe) {
+                p.pipeProgress += (0.55 + (f.Qe_m3h / 250) * 0.95) * dtSub;
+                p.colorHex = 0xf43f5e;
+                if (p.pipeProgress < 0.32) {
+                  const t = p.pipeProgress / 0.32;
+                  p.pos.set(R + 0.15 + t * 0.75, yLaunder - 0.08, 0);
+                } else if (p.pipeProgress < 1.0) {
+                  const t = (p.pipeProgress - 0.32) / 0.68;
+                  p.pos.set(R + 0.90, yLaunder - 0.08 - t * 1.46, 0);
+                } else {
+                  resetSingleParticle(p, false, activeNow <= targetActive);
+                }
+              } else if (p.inLaunder) {
+                const angSpeed = (0.85 + (f.Qe_m3h / 250) * 1.4) * dtSub;
+                p.theta -= p.launderSide * angSpeed;
+                p.r = clampValue(p.r, R - 0.08, R + 0.11);
+                p.y = yLaunder;
+                p.colorHex = 0xf43f5e;
+                p.pos.set(Math.cos(p.theta) * p.r, p.y, Math.sin(p.theta) * p.r);
+
+                if (p.pos.x >= R - 0.05 && Math.abs(p.pos.z) <= 0.25) {
+                  p.inEffluentPipe = true;
+                  p.pipeProgress = 0;
+                  p.pos.set(R + 0.15, yLaunder - 0.08, 0);
+                  if (p.trailLine) {
+                    p.history = [];
+                    for (let k = 0; k < TRAIL_MAX_LEN; k++) p.history.push(p.pos.clone());
+                  }
+                }
+              } else if (p.onFloorRake) {
+                p.y = floorY + 0.015;
+                p.theta += rakeOmega * 0.75;
+                const vr_rake = (0.055 + (state.Qu_pct / 40) * 0.07) * dtSub;
+                p.r = clampValue(p.r - vr_rake, 0.20, rTankMax);
+                p.colorHex = 0x92400e;
+
+                if (p.r <= 0.25) {
+                  if (activeNow > targetActive) {
+                    resetSingleParticle(p, false, false);
+                    activeNow--;
+                  } else {
+                    resetSingleParticle(p, false, true);
+                  }
+                }
+                if (p.active) p.pos.set(Math.cos(p.theta) * p.r, p.y, Math.sin(p.theta) * p.r);
+              } else {
+                const u_inst = us_part * (1 - Math.exp(-p.ageSec / tau));
+                const dy_3d = u_inst * M_TO_3D * dtSub;
+
+                const vr_real = ((f.Qe_m3h / 3600) / (2 * Math.PI * Math.max(0.35, p.r * 1.95) * H_REAL_M)) * M_TO_3D;
+                p.r += vr_real * dtSub;
+
+                p.pos.x += p.vx;
+                p.pos.y += p.vy;
+                p.pos.z += p.vz;
+                p.vx *= 0.85; p.vy *= 0.85; p.vz *= 0.85;
+                p.r = clampValue(Math.sqrt(p.pos.x ** 2 + p.pos.z ** 2), rTankMin, rTankMax);
+                p.theta = Math.atan2(p.pos.z, p.pos.x);
+
+                // Probabilidad de escape específica de esta clase granulométrica (eff_part)
+                const escapeProbClass = eff_part < 95 ? (1 - eff_part / 100) * 0.42 * dtSub : 0;
+                if (!p.escaping && escapeProbClass > 0 && p.r > 0.42 && Math.random() < escapeProbClass) {
+                  p.escaping = true;
+                }
+
+                if (p.escaping) {
+                  const v_net_up = Math.max(0.0012, f.v_rebose - u_inst);
+                  p.y = clampValue(p.y + v_net_up * M_TO_3D * dtSub, floorY + 0.02, yTankTop);
+                  p.r = clampValue(p.r + Math.max(0.022, vr_real * 3.8) * dtSub, rTankMin, rTankMax);
+                  p.colorHex = 0xf43f5e;
+
+                  if (p.r >= R - 0.12 && p.y >= yTankTop - 0.12) {
+                    p.inLaunder = true;
+                    p.launderSide = p.theta >= 0 ? 1 : -1;
+                    p.r = R + 0.015;
+                    p.y = yLaunder;
+                    p.pos.set(Math.cos(p.theta) * p.r, p.y, Math.sin(p.theta) * p.r);
+                    if (p.trailLine) {
+                      p.history = [];
+                      for (let k = 0; k < TRAIL_MAX_LEN; k++) p.history.push(p.pos.clone());
+                    }
+                  }
+                } else {
+                  p.y = clampValue(p.y - dy_3d, floorY, yTankTop);
+                  p.r = clampValue(p.r, rTankMin, rTankMax);
+
+                  if (p.collisionFlash > 0) {
+                    p.collisionFlash--;
+                    p.colorHex = 0xe879f9;
+                  } else {
+                    p.colorHex = p.ageSec < tau * 3 ? 0x38bdf8 : 0xfbbf24;
+                  }
+
+                  if (p.y <= floorY) {
+                    p.y = floorY + 0.015;
+                    p.onFloorRake = true;
+                    state.lodoNivel = Math.min(0.24, state.lodoNivel + 0.00004);
+                    if (lodoMeshObj) {
+                      lodoMeshObj.scale.y = state.lodoNivel * 2;
+                      lodoMeshObj.position.y = yFloor + state.lodoNivel;
+                    }
+                  }
+                }
+
+                if (p.active && !p.inLaunder && !p.inEffluentPipe) {
+                  p.pos.set(Math.cos(p.theta) * p.r, p.y, Math.sin(p.theta) * p.r);
+                }
+              }
+
+              if (p.active && s === nSub - 1) updateParticleTrail(p);
+            });
+
+          } else if (state.equipo === 2) {
+            const R = 1.22, yConeBot = 0.45, H_cone = 1.05, yJoin = yConeBot + H_cone, yTop = yJoin + 1.55;
+            let highestActiveY = yConeBot + 0.15;
+            let settledNow = 0;
+
+            particlesData.forEach(p => {
+              if (!p.active) return;
+              if (p.settled) {
+                settledNow++;
+                p.colorHex = 0x92400e;
+                return;
+              }
+
+              const step = Math.min(0.036, Math.max(0.0010, Math.pow(p.us_p || 0.009, 0.52) * 0.16)) * (dtSub * 35);
+              p.y = clampValue(p.y - step, yConeBot + 0.10, yTop - 0.06);
+              p.pos.x += p.vx;
+              p.pos.z += p.vz;
+              p.vx *= 0.85; p.vy *= 0.85; p.vz *= 0.85;
+              p.r = Math.sqrt(p.pos.x ** 2 + p.pos.z ** 2);
+              p.theta = Math.atan2(p.pos.z, p.pos.x);
+
+              if (p.collisionFlash > 0) {
+                p.collisionFlash--;
+                p.colorHex = 0xe879f9;
+              } else {
+                p.colorHex = 0xfbbf24;
+              }
+
+              const maxR = p.y < yJoin
+                ? Math.max(0.12, ((p.y - yConeBot) / H_cone) * (R - 0.07))
+                : (R - 0.07);
+              p.r = clampValue(p.r, 0, maxR);
+
+              const sludgeTopY = (yConeBot + 0.17) + (state.batchSettledCount / 160) * 0.58;
+              if (p.y <= sludgeTopY) {
+                p.y = Math.max(yConeBot + 0.12, sludgeTopY - Math.random() * 0.05);
+                const maxRSludge = Math.max(0.10, ((p.y - yConeBot) / H_cone) * (R - 0.08));
+                p.r = clampValue(p.r, 0, maxRSludge);
+                p.settled = true;
+                settledNow++;
+                p.history = [];
+                if (p.trailLine) p.trailLine.visible = false;
+              } else if (p.y > highestActiveY) {
+                highestActiveY = p.y;
+              }
+
+              p.pos.set(Math.cos(p.theta) * p.r, p.y, Math.sin(p.theta) * p.r);
+              if (s === nSub - 1) updateParticleTrail(p);
+            });
+
+            if (settledNow !== state.batchSettledCount) {
+              state.batchSettledCount = settledNow;
+              const frac = state.batchSettledCount / 160;
+              if (lodoMeshObj) {
+                const sc = 0.55 + frac * 0.45;
+                lodoMeshObj.scale.set(sc, sc, sc);
+                lodoMeshObj.position.y = yConeBot + H_cone * (0.22 + frac * 0.25);
+              }
+              if (settledNow >= 160) updateAllUI();
+            }
+
+            if (interfaseMeshObj) {
+              const zInt = clampValue(highestActiveY + 0.04, yJoin, yTop - 0.05);
+              interfaseMeshObj.position.y = zInt;
+
+              if (batchZoneAMeshObj && batchZoneBMeshObj) {
+                const hA = Math.max(0.02, yTop - zInt);
+                batchZoneAMeshObj.scale.y = hA;
+                batchZoneAMeshObj.position.y = zInt + hA / 2;
+
+                const hB = Math.max(0.02, zInt - yJoin);
+                batchZoneBMeshObj.scale.y = hB;
+                batchZoneBMeshObj.position.y = yJoin + hB / 2;
+              }
+            }
+
+          } else if (state.equipo === 3) {
+            const rotorY = 1.38;
+            const tScaleEq3 = dtSub * 35;
+            const omegaVisual = (0.04 + (state.rpm / 5000) * 0.14) * tScaleEq3;
+            if (rotorDecanterObj) rotorDecanterObj.rotation.x += omegaVisual;
+
+            particlesData.forEach(p => {
+              if (!p.active) return;
+              p.theta += omegaVisual;
+
+              const radialBase = Math.min(0.028, Math.max(0.0012, ((state.rpm / 3000) ** 2) * ((p.Dp_um / 10) ** 1.4) * 0.0045)) * tScaleEq3;
+
+              let rWall = 0.51;
+              let rMinHub = 0.21;
+              if (p.x > 0.42) {
+                const frac = clampValue((p.x - 0.42) / 0.96, 0, 1);
+                rWall = 0.51 - frac * (0.51 - 0.21);
+                rMinHub = 0.21 - frac * (0.21 - 0.13);
+              }
+
+              if (!p.onWall && p.r < rWall) {
+                const vr_cent = radialBase * (p.r / 0.22);
+                p.r = clampValue(p.r + vr_cent, rMinHub, rWall);
+                p.x = clampValue(p.x + 0.0022 * tScaleEq3, -1.48, 1.38);
+
+                if (p.collisionFlash > 0) {
+                  p.collisionFlash--;
+                  p.colorHex = 0xe879f9;
+                } else {
+                  p.colorHex = 0x38bdf8;
+                }
+
+                if (p.r >= rWall) {
+                  p.r = rWall;
+                  p.onWall = true;
+                }
+              } else {
+                p.onWall = true;
+                p.r = rWall;
+                p.x += (0.0065 + (state.rpm / 5000) * 0.006) * tScaleEq3;
+                p.colorHex = 0xfbbf24;
+              }
+
+              if (p.x >= 1.38) {
+                resetSingleParticle(p, false, true);
+              } else {
+                if (!p.onWall && p.x > 0.42) {
+                  p.colorHex = 0xf43f5e;
+                }
+                p.pos.set(p.x, rotorY + Math.cos(p.theta) * p.r, Math.sin(p.theta) * p.r);
+              }
+
+              if (s === nSub - 1) updateParticleTrail(p);
+            });
+          }
+        }
+
+        syncInstancedMesh();
+      }
+
+      updateDimensionPositions();
+      if (renderer && scene && camera) renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      initThreeJS();
+      syncSlidersFromState();
+      updateAllUI();
+      animate();
+    };
+  </script>
+<!-- =====================================================================
+     MÓDULO DE REALIDAD AUMENTADA (A-Frame + AR.js + marcador Hiro)
+     ---------------------------------------------------------------------
+     Todo lo de RA vive en este bloque. La simulación original NO se toca,
+     salvo UNA línea: WebGLRenderer({ antialias:true, alpha:true }) para
+     poder dibujar el modelo sobre el video de la cámara.
+
+     ARQUITECTURA (por qué no hay choque de librerías):
+       · Página principal  -> Three.js r128 + OrbitControls + Chart.js (tu simulador).
+       · <iframe> aislado  -> A-Frame 1.3.0 + AR.js 3.4.5 (con SU propio Three.js).
+       El iframe solo abre la cámara, detecta Hiro y envía por postMessage la
+       matriz de pose del marcador + la proyección de la cámara. La página
+       principal usa esa pose para colocar SU cámara y dibuja TU simulación
+       sobre el video (canvas transparente). Así la física, la pausa, los
+       sliders y las gráficas siguen siendo exactamente los tuyos.
+     ===================================================================== -->
+<style id="ra-style">
+  body.ar-on { overflow: hidden; }
+
+  /* ---- Cúmulo flotante: PAUSA + selector de modo (visible en ambos modos) ---- */
+  .ra-cluster {
+    position: fixed; z-index: 120;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    font-family: 'Inter', system-ui, sans-serif;
+    max-width: calc(100vw - 24px);
+  }
+  body.ar-on .ra-cluster { bottom: auto; top: max(10px, env(safe-area-inset-top)); }
+
+  .ra-pause {
+    min-width: 168px; padding: 13px 20px; border-radius: 14px; cursor: pointer;
+    font: 800 15px/1 'Inter', system-ui, sans-serif; letter-spacing: .02em;
+    color: #0f172a; background: #f59e0b;
+    border: 2px solid rgba(255,255,255,.35);
+    box-shadow: 0 10px 28px rgba(0,0,0,.55), 0 0 0 3px rgba(245,158,11,.25);
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  .ra-pause.paused {
+    background: #10b981; box-shadow: 0 10px 28px rgba(0,0,0,.55), 0 0 0 3px rgba(16,185,129,.35);
+  }
+  .ra-pause:active { transform: scale(.97); }
+
+  .ra-seg {
+    display: flex; gap: 2px; padding: 3px; border-radius: 12px;
+    background: rgba(2,6,23,.92); border: 1px solid #334155;
+    box-shadow: 0 6px 18px rgba(0,0,0,.45);
+  }
+  .ra-seg button {
+    padding: 8px 12px; border-radius: 9px; border: 0; cursor: pointer;
+    font: 600 12px/1 'Inter', system-ui, sans-serif; color: #94a3b8; background: transparent;
+    touch-action: manipulation; white-space: nowrap;
+  }
+  .ra-seg button.on { background: #0891b2; color: #fff; }
+
+  .ra-toast {
+    max-width: 300px; padding: 9px 12px; border-radius: 10px; font-size: 12px; line-height: 1.35;
+    background: rgba(127,29,29,.95); color: #fee2e2; border: 1px solid #f87171;
+    box-shadow: 0 6px 18px rgba(0,0,0,.5);
+  }
+  .ra-toast[hidden] { display: none; }
+
+  /* ---- Capa de RA (pantalla completa, sin desbordes en móvil ni proyector) ---- */
+  #ra-layer {
+    position: fixed; inset: 0; z-index: 60; background: #000; overflow: hidden;
+    width: 100vw; height: 100vh; height: 100dvh;
+    font-family: 'Inter', system-ui, sans-serif; color: #e2e8f0;
+  }
+  #ra-layer[hidden] { display: none; }
+  #ra-layer iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+  #ra-canvas-wrap { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+
+  #ra-status {
+    position: absolute; left: max(10px, env(safe-area-inset-left));
+    top: max(10px, env(safe-area-inset-top));
+    max-width: calc(100% - 200px); padding: 8px 12px; border-radius: 10px;
+    font-size: 12px; font-weight: 600; line-height: 1.3;
+    background: rgba(2,6,23,.88); border: 1px solid #334155; color: #fcd34d;
+    pointer-events: none;
+  }
+  #ra-status.ok { color: #6ee7b7; border-color: rgba(16,185,129,.55); }
+
+  #ra-drawer {
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: 0;
+    width: 100%; max-width: 980px; max-height: 46dvh; max-height: 46vh;
+    display: flex; flex-direction: column;
+    background: rgba(2,6,23,.9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border: 1px solid #334155; border-bottom: 0; border-radius: 16px 16px 0 0;
+  }
+  .ra-drawer-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 12px; border-bottom: 1px solid #1e293b; flex: 0 0 auto;
+  }
+  .ra-drawer-head strong { font-size: 12px; color: #67e8f9; }
+  .ra-drawer-head .ra-mini { display: flex; gap: 6px; }
+  .ra-mini button, .ra-eq button, .ra-calib button, .ra-calib a {
+    padding: 6px 10px; border-radius: 8px; font: 600 11px/1 'Inter', system-ui, sans-serif;
+    background: #1e293b; color: #cbd5e1; border: 1px solid #334155; cursor: pointer;
+    text-decoration: none; touch-action: manipulation;
+  }
+  .ra-eq button.on { background: #0891b2; border-color: #22d3ee; color: #fff; }
+  #ra-drawer.collapsed .ra-body { display: none; }
+  .ra-body { overflow-y: auto; padding: 10px 12px 12px; -webkit-overflow-scrolling: touch;
+             padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .ra-eq { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+  .ra-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 10px; }
+  @media (min-width: 720px) { .ra-kpis { grid-template-columns: repeat(4, 1fr); } }
+  .ra-kpi { background: #020617; border: 1px solid #1e293b; border-radius: 8px; padding: 6px 8px; min-width: 0; }
+  .ra-kpi span { display: block; font-size: 10px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ra-kpi b { display: block; font: 600 12px/1.3 'JetBrains Mono', monospace; color: #6ee7b7; overflow-wrap: anywhere; }
+  .ra-sliders { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 720px) { .ra-sliders { grid-template-columns: repeat(2, 1fr); column-gap: 18px; } }
+  .ra-row[hidden] { display: none; }
+  .ra-row .l { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; margin-bottom: 2px; }
+  .ra-row .l b { font-family: 'JetBrains Mono', monospace; color: #67e8f9; }
+  .ra-row input[type=range], .ra-calib input[type=range] { width: 100%; accent-color: #06b6d4; height: 28px; }
+  .ra-calib { margin-top: 10px; border-top: 1px solid #1e293b; padding-top: 8px; font-size: 11px; color: #94a3b8; }
+  .ra-calib summary { cursor: pointer; color: #fcd34d; font-weight: 600; margin-bottom: 6px; }
+  .ra-calib .grid { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  @media (min-width: 720px) { .ra-calib .grid { grid-template-columns: repeat(2, 1fr); column-gap: 18px; } }
+  .ra-calib label.chk { display: flex; align-items: center; gap: 6px; }
+  .ra-calib .btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+</style>
+
+<!-- Cúmulo flotante (PAUSA destacada + selector de modo) -->
+<div class="ra-cluster" id="ra-cluster">
+  <div class="ra-toast" id="ra-toast" role="alert" hidden></div>
+  <button class="ra-pause" id="ra-btn-pause" type="button" aria-live="polite">⏸ PAUSAR</button>
+  <div class="ra-seg" role="group" aria-label="Modo de visualización">
+    <button type="button" id="ra-mode-3d" class="on">🖥 Visor 3D</button>
+    <button type="button" id="ra-mode-ar">📷 RA · Hiro</button>
+  </div>
+</div>
+
+<!-- Capa RA -->
+<div id="ra-layer" hidden>
+  <div id="ra-iframe-wrap"></div>
+  <div id="ra-canvas-wrap"></div>
+  <div id="ra-status">Iniciando cámara…</div>
+
+  <div id="ra-drawer">
+    <div class="ra-drawer-head">
+      <strong>Controles de operación (RA)</strong>
+      <div class="ra-mini">
+        <button type="button" id="ra-fs">⛶ Pantalla completa</button>
+        <button type="button" id="ra-drawer-toggle">▾ Ocultar</button>
+      </div>
+    </div>
+    <div class="ra-body">
+      <div class="ra-eq">
+        <button type="button" data-eq="1">1. Clarificador</button>
+        <button type="button" data-eq="2">2. Batch Kynch</button>
+        <button type="button" data-eq="3">3. Decanter</button>
+      </div>
+
+      <div class="ra-kpis">
+        <div class="ra-kpi"><span id="ra-k-l1">us</span><b id="ra-k-v1">—</b></div>
+        <div class="ra-kpi"><span id="ra-k-l2">η</span><b id="ra-k-v2">—</b></div>
+        <div class="ra-kpi"><span id="ra-k-l3">Rep | CD</span><b id="ra-k-v3">—</b></div>
+        <div class="ra-kpi"><span id="ra-k-l4">Q</span><b id="ra-k-v4">—</b></div>
+        <div class="ra-kpi"><span>Número K · régimen</span><b id="ra-k-vK">—</b></div>
+        <div class="ra-kpi"><span>Reloj físico</span><b id="ra-k-clock">—</b></div>
+        <div class="ra-kpi"><span>Estado</span><b id="ra-k-status">—</b></div>
+        <div class="ra-kpi"><span>Modo partícula</span><b id="ra-k-mode">—</b></div>
+      </div>
+
+      <div class="ra-sliders" id="ra-sliders"></div>
+
+      <details class="ra-calib">
+        <summary>Calibración del modelo sobre el marcador</summary>
+        <div class="grid">
+          <div class="ra-row"><div class="l"><span>Escala del modelo</span><b id="ra-v-scale">0.20</b></div>
+            <input type="range" id="ra-in-scale" min="0.05" max="0.6" step="0.01" value="0.20"></div>
+          <div class="ra-row"><div class="l"><span>Giro sobre el marcador (Y)</span><b id="ra-v-roty">0°</b></div>
+            <input type="range" id="ra-in-roty" min="-180" max="180" step="5" value="0"></div>
+          <div class="btns">
+            <span>Inclinación X:</span>
+            <button type="button" data-rx="-90">−90°</button>
+            <button type="button" data-rx="0">0°</button>
+            <button type="button" data-rx="90">+90°</button>
+          </div>
+          <div class="btns">
+            <label class="chk"><input type="checkbox" id="ra-chk-guide" checked> Guía del marcador</label>
+            <label class="chk"><input type="checkbox" id="ra-chk-hold"> Fijar si se pierde el marcador</label>
+          </div>
+          <div class="btns">
+            <a href="https://raw.githubusercontent.com/AR-js-org/AR.js/master/data/images/hiro.png" target="_blank" rel="noopener">Abrir imagen del marcador Hiro</a>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<script id="ra-module">
+(function () {
+  'use strict';
+
+  // ------------------------------------------------------------------
+  // Documento del iframe de seguimiento (A-Frame 1.3.0 + AR.js 3.4.5)
+  // Corre con SU PROPIO Three.js: no comparte globales con la simulación.
+  // ------------------------------------------------------------------
+  const TRACKER_HTML = [
+    '<!DOCTYPE html><html><head><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">',
+    '<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}</style>',
+    '<script src="https://aframe.io/releases/1.3.0/aframe.min.js"><\/script>',
+    '<script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/aframe/build/aframe-ar.js"><\/script>',
+    '<script>',
+    'AFRAME.registerComponent("pose-bridge", {',
+    '  init: function () {',
+    '    var T = AFRAME.THREE, self = this;',
+    '    this.n = 0; this.found = false;',
+    '    this.m = new T.Matrix4(); this.inv = new T.Matrix4();',
+    '    this.marker = document.getElementById("hiro");',
+    '    this.marker.addEventListener("markerFound", function () { self.found = true; });',
+    '    this.marker.addEventListener("markerLost", function () { self.found = false; });',
+    '    window.addEventListener("message", function (e) {',
+    '      var d = e.data;',
+    '      if (d && d.src === "ra-parent" && d.type === "guide") {',
+    '        document.getElementById("guide").setAttribute("visible", !!d.on);',
+    '      }',
+    '    });',
+    '    this.el.sceneEl.addEventListener("loaded", function () {',
+    '      parent.postMessage({ src: "ra-tracker", type: "ready" }, "*");',
+    '    });',
+    '  },',
+    '  tick: function () {',
+    '    var cam = this.el.sceneEl.camera;',
+    '    if (!cam) return;',
+    '    this.n++;',
+    '    if (!this.found && this.n % 12 !== 0) return;',
+    '    this.inv.copy(cam.matrixWorld).invert();',
+    '    this.m.multiplyMatrices(this.inv, this.marker.object3D.matrixWorld);',
+    '    var vid = document.querySelector("video");',
+    '    var el = vid || this.el.sceneEl.canvas;',
+    '    var r = el.getBoundingClientRect();',
+    '    parent.postMessage({',
+    '      src: "ra-tracker", type: "pose", found: this.found,',
+    '      m: Array.prototype.slice.call(this.m.elements),',
+    '      proj: Array.prototype.slice.call(cam.projectionMatrix.elements),',
+    '      rect: { l: r.left, t: r.top, w: r.width, h: r.height }',
+    '    }, "*");',
+    '  }',
+    '});',
+    '<\/script></head><body>',
+    '<a-scene embedded pose-bridge loading-screen="enabled: false" vr-mode-ui="enabled: false"',
+    '  renderer="alpha: true; antialias: false; precision: medium;"',
+    '  arjs="sourceType: webcam; trackingMethod: best; debugUIEnabled: false;">',
+    '  <a-marker id="hiro" preset="hiro" smooth="true" smoothCount="6" smoothTolerance="0.01" smoothThreshold="4">',
+    '    <a-entity id="guide">',
+    '      <a-ring rotation="-90 0 0" radius-inner="0.46" radius-outer="0.5" color="#22d3ee" material="shader: flat; side: double"></a-ring>',
+    '      <a-cylinder position="0 0.25 0" radius="0.012" height="0.5" color="#22d3ee" material="shader: flat"></a-cylinder>',
+    '    </a-entity>',
+    '  </a-marker>',
+    '  <a-entity camera></a-entity>',
+    '</a-scene></body></html>'
+  ].join('\n');
+
+  // ------------------------------------------------------------------
+  // Estado del módulo
+  // ------------------------------------------------------------------
+  const $ = (id) => document.getElementById(id);
+  const RA = {
+    active: false, ready: false, iframe: null, saved: null, resizeFn: null,
+    found: false, lastSeen: 0, hasPose: false, holdScreen: false,
+    scale: 0.20, rotYdeg: 0, rotXdeg: 0,
+    rect: null, proj: null,
+    p: null, q: null, poseM: null, tmpM: null, tmpS: null, tmpR: null, one: null,
+    startTimer: null, visTimer: null, toastTimer: null, dragKey: null
+  };
+
+  function toast(msg, ms) {
+    const t = $('ra-toast');
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(RA.toastTimer);
+    RA.toastTimer = setTimeout(() => { t.hidden = true; }, ms || 7000);
+  }
+  function status(msg, ok) {
+    const s = $('ra-status');
+    s.textContent = msg; s.classList.toggle('ok', !!ok);
+  }
+
+  // ------------------------------------------------------------------
+  // PAUSA: usa tu togglePause() original y mantiene ambos botones sincronizados
+  // ------------------------------------------------------------------
+  function syncPauseButton() {
+    const b = $('ra-btn-pause');
+    const paused = !!state.paused;
+    b.classList.toggle('paused', paused);
+    b.textContent = paused ? '▶ REANUDAR' : '⏸ PAUSAR';
+  }
+  $('ra-btn-pause').addEventListener('click', () => { togglePause(); syncPauseButton(); });
+
+  // ------------------------------------------------------------------
+  // Sliders del panel RA (proxy a tu syncInputs original)
+  // ------------------------------------------------------------------
+  const SLIDERS = [
+    { key: 'Dp',   label: 'Diámetro de partícula Dp', min: 1,    max: 1500, step: 1,   get: () => state.Dp_um,         fmt: v => v + ' µm',     show: () => true },
+    { key: 'rhop', label: 'Densidad del sólido ρp',   min: 1050, max: 7500, step: 50,  get: () => state.rho_p,         fmt: v => v + ' kg/m³',  show: () => true },
+    { key: 'mu',   label: 'Viscosidad μ',            min: 0.5,  max: 60,   step: 0.5, get: () => state.mu_cP,         fmt: v => (+v).toFixed(1) + ' cP', show: () => true },
+    { key: 'Cv',   label: 'Fracción de sólidos Cv',  min: 0,    max: 45,   step: 1,   get: () => Math.round(state.Cv * 100), fmt: v => v + ' % vol', show: () => state.equipo !== 3 },
+    { key: 'Q',    label: 'Caudal de alimentación Q', min: 10,  max: 250,  step: 5,   get: () => state.Q_m3h,         fmt: v => v + ' m³/h',   show: () => state.equipo === 1 },
+    { key: 'Qu',   label: 'Purga de lodos Qu/Q',     min: 5,    max: 40,   step: 1,   get: () => state.Qu_pct,        fmt: v => v + ' %',      show: () => state.equipo === 1 },
+    { key: 'rpm',  label: 'Velocidad angular (RPM)', min: 500,  max: 5000, step: 100, get: () => state.rpm,           fmt: v => v + ' RPM',    show: () => state.equipo === 3 }
+  ];
+
+  (function buildSliders() {
+    const box = $('ra-sliders');
+    SLIDERS.forEach(s => {
+      const row = document.createElement('div');
+      row.className = 'ra-row'; row.id = 'ra-row-' + s.key;
+      row.innerHTML = '<div class="l"><span>' + s.label + '</span><b id="ra-lbl-' + s.key + '">—</b></div>' +
+        '<input type="range" id="ra-in-' + s.key + '" min="' + s.min + '" max="' + s.max + '" step="' + s.step + '">';
+      box.appendChild(row);
+      const inp = row.querySelector('input');
+      const start = () => { RA.dragKey = s.key; };
+      const end = () => { RA.dragKey = null; };
+      inp.addEventListener('pointerdown', start);
+      inp.addEventListener('pointerup', end);
+      inp.addEventListener('pointercancel', end);
+      inp.addEventListener('change', end);
+      inp.addEventListener('input', () => {
+        syncInputs(s.key, inp.value);            // tu función original (recalcula física y reconstruye el equipo)
+        $('ra-lbl-' + s.key).textContent = s.fmt(inp.value);
+      });
+    });
+  })();
+
+  function refreshHud() {
+    syncPauseButton();
+    if (!RA.active) return;
+
+    SLIDERS.forEach(s => {
+      const row = $('ra-row-' + s.key);
+      row.hidden = !s.show();
+      if (RA.dragKey === s.key) return;
+      const v = s.get();
+      const inp = $('ra-in-' + s.key);
+      if (String(inp.value) !== String(v)) inp.value = v;
+      $('ra-lbl-' + s.key).textContent = s.fmt(v);
+    });
+
+    const txt = (id) => { const e = document.getElementById(id); return e ? e.textContent.trim() : '—'; };
+    $('ra-k-l1').textContent = txt('lbl-kpi1'); $('ra-k-v1').textContent = txt('kpi-us');
+    $('ra-k-l2').textContent = txt('lbl-kpi2'); $('ra-k-v2').textContent = txt('kpi-tsed');
+    $('ra-k-l3').textContent = txt('lbl-kpi3'); $('ra-k-v3').textContent = txt('kpi-re');
+    $('ra-k-l4').textContent = txt('lbl-kpi4'); $('ra-k-v4').textContent = txt('kpi-d4');
+    $('ra-k-vK').textContent = txt('lbl-k-val') + ' · ' + txt('badge-regimen');
+    $('ra-k-clock').textContent = txt('lbl-sim-clock');
+    $('ra-k-status').textContent = txt('status-badge');
+    $('ra-k-mode').textContent = state.particleMode === 'poly' ? 'Polidispersa (PSD)' : 'Partícula única';
+
+    document.querySelectorAll('.ra-eq button').forEach(b => {
+      b.classList.toggle('on', Number(b.dataset.eq) === state.equipo);
+    });
+  }
+  setInterval(refreshHud, 250);
+
+  document.querySelectorAll('.ra-eq button').forEach(b => {
+    b.addEventListener('click', () => { selectEquipment(Number(b.dataset.eq)); refreshHud(); });
+  });
+
+  // ------------------------------------------------------------------
+  // Pose del marcador -> cámara de TU escena
+  // ------------------------------------------------------------------
+  function initMath() {
+    RA.p = new THREE.Vector3(); RA.q = new THREE.Quaternion(); RA.one = new THREE.Vector3(1, 1, 1);
+    RA.poseM = new THREE.Matrix4(); RA.tmpM = new THREE.Matrix4();
+    RA.tmpS = new THREE.Matrix4(); RA.tmpR = new THREE.Matrix4();
+    RA.np = new THREE.Vector3(); RA.nq = new THREE.Quaternion(); RA.ns = new THREE.Vector3();
+    RA.euler = new THREE.Euler(); RA.model = new THREE.Matrix4(); RA.inv = new THREE.Matrix4();
+  }
+
+  function updatePose(arr) {
+    RA.tmpM.fromArray(arr);
+    RA.tmpM.decompose(RA.np, RA.nq, RA.ns);
+    if (!RA.hasPose) { RA.p.copy(RA.np); RA.q.copy(RA.nq); RA.hasPose = true; }
+    else { RA.p.lerp(RA.np, 0.6); RA.q.slerp(RA.nq, 0.6); }
+    RA.poseM.compose(RA.p, RA.q, RA.one);
+  }
+
+  function applyCamera() {
+    if (!RA.hasPose || !RA.proj) return;
+    // Modelo (mundo de la simulación) = pose * giro * escala
+    RA.euler.set(RA.rotXdeg * Math.PI / 180, RA.rotYdeg * Math.PI / 180, 0);
+    RA.tmpR.makeRotationFromEuler(RA.euler);
+    RA.tmpS.makeScale(RA.scale, RA.scale, RA.scale);
+    RA.model.copy(RA.poseM).multiply(RA.tmpR).multiply(RA.tmpS);
+    // La cámara de la simulación es la inversa del modelo (equivalente a anclar la escena al marcador)
+    RA.inv.copy(RA.model).invert();
+    camera.matrixAutoUpdate = false;
+    camera.matrix.copy(RA.inv);
+    camera.matrixWorld.copy(RA.inv);
+    camera.matrixWorldInverse.copy(RA.model);
+    camera.projectionMatrix.fromArray(RA.proj);
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  }
+
+  function layoutCanvas(r, force) {
+    const c = renderer.domElement;
+    const w = Math.max(2, Math.round(r.w)), h = Math.max(2, Math.round(r.h));
+    if (!force && RA.rect && RA.rect.l === r.l && RA.rect.t === r.t && RA.rect.w === w && RA.rect.h === h) return;
+    RA.rect = { l: r.l, t: r.t, w: w, h: h };
+    c.style.position = 'absolute';
+    c.style.left = r.l + 'px'; c.style.top = r.t + 'px';
+    c.style.width = w + 'px'; c.style.height = h + 'px';
+    c.style.pointerEvents = 'none';
+    renderer.setSize(w, h, false);
+  }
+
+  function updateVisibility() {
+    if (!RA.active) return;
+    const now = performance.now();
+    const seen = RA.found || (now - RA.lastSeen < 900) || (RA.holdScreen && RA.hasPose);
+    renderer.domElement.style.visibility = (seen && RA.hasPose) ? 'visible' : 'hidden';
+    if (!RA.ready) return;
+    if (RA.found) status('✔ Marcador Hiro detectado', true);
+    else if (seen) status('Marcador perdido momentáneamente…', false);
+    else status('Apunta la cámara al marcador Hiro (impreso o en otra pantalla)', false);
+  }
+
+  window.addEventListener('message', (ev) => {
+    if (!RA.active || !RA.iframe || ev.source !== RA.iframe.contentWindow) return;
+    const d = ev.data;
+    if (!d || d.src !== 'ra-tracker') return;
+    if (d.type === 'ready') {
+      RA.ready = true; clearTimeout(RA.startTimer);
+      status('Cámara lista. Apunta al marcador Hiro', false);
+      iframeGuide();
+      return;
+    }
+    if (d.type === 'pose') {
+      RA.ready = true; clearTimeout(RA.startTimer);
+      if (d.rect && d.rect.w > 0) layoutCanvas(d.rect);
+      if (d.proj) RA.proj = d.proj;
+      RA.found = !!d.found;
+      if (d.found) { RA.lastSeen = performance.now(); updatePose(d.m); }
+      applyCamera();
+      updateVisibility();
+    }
+  });
+
+  function iframeGuide() {
+    if (RA.iframe && RA.iframe.contentWindow) {
+      RA.iframe.contentWindow.postMessage({ src: 'ra-parent', type: 'guide', on: $('ra-chk-guide').checked }, '*');
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Entrar / salir del modo RA
+  // ------------------------------------------------------------------
+  function setSeg(ar) {
+    $('ra-mode-ar').classList.toggle('on', ar);
+    $('ra-mode-3d').classList.toggle('on', !ar);
+  }
+
+  async function enterAR() {
+    if (RA.active) return;
+    if (typeof renderer === 'undefined' || !renderer || !scene || !camera) { toast('El visor 3D aún no está listo. Intenta de nuevo.'); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showHelp({ name: 'NoMediaDevices' }); return;
+    }
+    $('ra-mode-ar').disabled = true;
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      s.getTracks().forEach(t => t.stop());
+    } catch (e) {
+      $('ra-mode-ar').disabled = false;
+      showHelp(e);
+      return;
+    }
+    $('ra-mode-ar').disabled = false;
+    if (!RA.p) initMath();
+
+    RA.active = true; RA.ready = false; RA.found = false; RA.hasPose = false; RA.rect = null; RA.proj = null;
+    setSeg(true);
+    document.body.classList.add('ar-on');
+    $('ra-layer').hidden = false;
+    status('Iniciando cámara y A-Frame…', false);
+
+    // Guardar el estado del visor 3D para restaurarlo idéntico al salir
+    const container = document.getElementById('canvasContainer');
+    RA.saved = {
+      bg: scene.background, fog: scene.fog, pr: renderer.getPixelRatio(),
+      camPos: camera.position.clone(), camQuat: camera.quaternion.clone(),
+      target: controls ? controls.target.clone() : null,
+      ctrlEnabled: controls ? controls.enabled : true,
+      fov: camera.fov, near: camera.near, far: camera.far,
+      grids: [], container: container
+    };
+    scene.children.forEach(o => { if (o.type === 'GridHelper') { RA.saved.grids.push([o, o.visible]); o.visible = false; } });
+    scene.background = null; scene.fog = null;
+    renderer.setClearColor(0x000000, 0);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    if (controls) controls.enabled = false;
+    cameraAnim.active = false;
+
+    // El canvas de TU simulación pasa a la capa RA (transparente, sobre el video)
+    $('ra-canvas-wrap').appendChild(renderer.domElement);
+    renderer.domElement.style.visibility = 'hidden';
+    layoutCanvas({ l: 0, t: 0, w: window.innerWidth, h: window.innerHeight });
+
+    // iframe aislado con A-Frame + AR.js
+    const f = document.createElement('iframe');
+    f.setAttribute('allow', 'camera; autoplay; fullscreen');
+    f.setAttribute('title', 'Seguimiento del marcador Hiro');
+    f.srcdoc = TRACKER_HTML;
+    $('ra-iframe-wrap').appendChild(f);
+    RA.iframe = f;
+
+    // Debe registrarse DESPUÉS del listener de resize de tu código (que se crea en onload)
+    RA.resizeFn = () => {
+      if (!RA.active) return;
+      if (RA.proj) { camera.projectionMatrix.fromArray(RA.proj); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); }
+      if (RA.rect) { layoutCanvas({ l: RA.rect.l, t: RA.rect.t, w: RA.rect.w, h: RA.rect.h }, true); }   // tu handler de resize pisa el estilo del canvas
+      camera.matrixAutoUpdate = false;
+    };
+    window.addEventListener('resize', RA.resizeFn);
+
+    RA.visTimer = setInterval(updateVisibility, 300);
+    RA.startTimer = setTimeout(() => {
+      if (!RA.ready) {
+        status('La cámara tarda en iniciar. Verifica permisos / conexión a internet (CDN) o vuelve al Visor 3D.', false);
+        toast('Sin respuesta del seguimiento RA. Puedes usar el Visor 3D mientras tanto.', 8000);
+      }
+    }, 12000);
+    refreshHud();
+  }
+
+  function exitAR() {
+    if (!RA.active) { setSeg(false); return; }
+    RA.active = false;
+    clearTimeout(RA.startTimer); clearInterval(RA.visTimer);
+    window.removeEventListener('resize', RA.resizeFn);
+
+    if (RA.iframe) { RA.iframe.src = 'about:blank'; RA.iframe.remove(); RA.iframe = null; }   // libera la cámara
+    $('ra-layer').hidden = true;
+    document.body.classList.remove('ar-on');
+    setSeg(false);
+
+    const s = RA.saved;
+    if (s) {
+      s.container.appendChild(renderer.domElement);
+      renderer.domElement.removeAttribute('style');
+      renderer.domElement.style.visibility = 'visible';
+      s.grids.forEach(g => { g[0].visible = g[1]; });
+      scene.background = s.bg; scene.fog = s.fog;
+      renderer.setPixelRatio(s.pr);
+      camera.matrixAutoUpdate = true;
+      camera.position.copy(s.camPos); camera.quaternion.copy(s.camQuat);
+      camera.fov = s.fov; camera.near = s.near; camera.far = s.far;
+      const w = s.container.clientWidth || 700, h = s.container.clientHeight || 560;
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      if (controls) { controls.target.copy(s.target); controls.enabled = s.ctrlEnabled; controls.update(); }
+      camera.matrixWorldNeedsUpdate = true; camera.updateMatrixWorld(true);
+      RA.saved = null;
+    }
+    RA.rect = null; RA.proj = null; RA.hasPose = false;
+  }
+
+  $('ra-mode-ar').addEventListener('click', enterAR);
+  $('ra-mode-3d').addEventListener('click', exitAR);
+
+  // ------------------------------------------------------------------
+  // Controles auxiliares del panel RA
+  // ------------------------------------------------------------------
+  $('ra-drawer-toggle').addEventListener('click', () => {
+    const d = $('ra-drawer'); d.classList.toggle('collapsed');
+    $('ra-drawer-toggle').textContent = d.classList.contains('collapsed') ? '▴ Mostrar' : '▾ Ocultar';
+  });
+  $('ra-fs').addEventListener('click', () => {
+    const el = document.documentElement;
+    if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    else if (document.exitFullscreen) document.exitFullscreen();
+  });
+  $('ra-in-scale').addEventListener('input', (e) => {
+    RA.scale = parseFloat(e.target.value); $('ra-v-scale').textContent = RA.scale.toFixed(2); applyCamera();
+  });
+  $('ra-in-roty').addEventListener('input', (e) => {
+    RA.rotYdeg = parseFloat(e.target.value); $('ra-v-roty').textContent = RA.rotYdeg + '°'; applyCamera();
+  });
+  document.querySelectorAll('.ra-calib [data-rx]').forEach(b => {
+    b.addEventListener('click', () => { RA.rotXdeg = parseFloat(b.dataset.rx); applyCamera(); });
+  });
+  $('ra-chk-guide').addEventListener('change', iframeGuide);
+  $('ra-chk-hold').addEventListener('change', (e) => { RA.holdScreen = e.target.checked; updateVisibility(); });
+
+
+  // ------------------------------------------------------------------
+  // Diagnóstico de cámara: dice la causa real y qué hacer
+  // ------------------------------------------------------------------
+  (function () {
+    const st = document.createElement('style');
+    st.textContent = '#ra-help{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.82);font-family:Inter,system-ui,sans-serif}' +
+      '#ra-help[hidden]{display:none}' +
+      '#ra-help .box{width:100%;max-width:520px;max-height:88vh;max-height:88dvh;overflow-y:auto;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:16px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.6)}' +
+      '#ra-help h2{margin:0 0 6px;font-size:16px;color:#fcd34d}#ra-help p,#ra-help li{font-size:13px;line-height:1.45;color:#cbd5e1}' +
+      '#ra-help ol{padding-left:20px;margin:8px 0}#ra-help code{background:#020617;border:1px solid #1e293b;border-radius:6px;padding:1px 5px;font-size:12px;color:#67e8f9;overflow-wrap:anywhere}' +
+      '#ra-help .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}' +
+      '#ra-help button{flex:1 1 140px;padding:11px 12px;border-radius:10px;border:1px solid #334155;font:700 13px Inter,system-ui,sans-serif;cursor:pointer;background:#1e293b;color:#e2e8f0}' +
+      '#ra-help button.go{background:#0891b2;border-color:#22d3ee;color:#fff}';
+    document.head.appendChild(st);
+    const d = document.createElement('div');
+    d.id = 'ra-help'; d.hidden = true; d.setAttribute('role', 'dialog');
+    d.innerHTML = '<div class="box"><h2 id="ra-help-t"></h2><div id="ra-help-b"></div>' +
+      '<div class="row"><button type="button" id="ra-help-retry" class="go">Reintentar cámara</button>' +
+      '<button type="button" id="ra-help-close">Seguir en Visor 3D</button></div></div>';
+    document.body.appendChild(d);
+    document.getElementById('ra-help-close').addEventListener('click', () => { d.hidden = true; });
+    document.getElementById('ra-help-retry').addEventListener('click', () => { d.hidden = true; enterAR(); });
+  })();
+
+  function showHelp(e) {
+    const name = (e && e.name) || 'error';
+    const proto = location.protocol;
+    const fileLike = proto === 'content:' || proto === 'file:' || proto === 'blob:' || proto === 'about:';
+    const secure = !!window.isSecureContext && !fileLike;
+    let t, b;
+    if (!secure) {
+      t = 'La cámara no se puede abrir desde este archivo';
+      b = '<p>Estás abriendo la app desde <code>' + proto + '//</code> (un archivo local). Chrome y Safari solo permiten la cámara en <code>https://</code> o en <code>http://localhost</code>. No depende del código ni de los permisos de la app.</p>' +
+          '<p><b>Solución sin subir nada a internet:</b> abre la carpeta con un servidor local.</p>' +
+          '<ol><li><b>En el computador (con webcam o para el proyector):</b> ejecuta <code>iniciar_windows.bat</code> (Windows) o <code>iniciar_mac_linux.sh</code> (Mac/Linux). Se abre <code>http://localhost:8000</code> y pide la cámara solo.</li>' +
+          '<li><b>En el celular Android:</b> instala Termux, copia la carpeta a Descargas y ejecuta los comandos del archivo <code>LEEME.txt</code>. Luego abre <code>http://localhost:8000</code> en Chrome.</li></ol>' +
+          '<p>Mientras tanto puedes usar el Visor 3D completo.</p>';
+    } else if (name === 'NotAllowedError' || name === 'SecurityError') {
+      t = 'Permiso de cámara denegado';
+      b = '<ol><li>Toca el candado (o el ícono de ajustes) junto a la dirección.</li><li>Entra a <b>Permisos</b> → <b>Cámara</b> → <b>Permitir</b>.</li>' +
+          '<li>Pulsa <b>Reintentar cámara</b>.</li></ol><p>Si usas la app instalada: Ajustes de Android → Apps → esta app → Permisos → Cámara.</p>';
+    } else if (name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'NoMediaDevices') {
+      t = 'No se encontró una cámara';
+      b = '<p>El dispositivo no expone ninguna cámara al navegador. Conecta una webcam o prueba en otro dispositivo.</p>';
+    } else if (name === 'NotReadableError' || name === 'AbortError') {
+      t = 'La cámara está ocupada';
+      b = '<p>Otra app o pestaña la está usando. Ciérrala y pulsa <b>Reintentar cámara</b>.</p>';
+    } else {
+      t = 'No se pudo abrir la cámara';
+      b = '<p>Error: <code>' + name + '</code>. Revisa permisos y conexión, y pulsa <b>Reintentar cámara</b>.</p>';
+    }
+    document.getElementById('ra-help-t').textContent = t;
+    document.getElementById('ra-help-b').innerHTML = b;
+    document.getElementById('ra-help').hidden = false;
+  }
+
+  // Arranque directo en RA (desactívalo con ?ar=0 en la dirección)
+  window.addEventListener('load', () => {
+    if (/[?&]ar=0\b/.test(location.search)) return;
+    setTimeout(enterAR, 700);
+  });
+
+  // Seguridad: si la pestaña se oculta, no dejamos la cámara colgada
+  document.addEventListener('visibilitychange', () => { if (document.hidden && RA.active) exitAR(); });
+})();
+</script>
+
+<script id="pwa-register">
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "Gemelo Digital 3D + RA — Sedimentación",
+  "short_name": "Sedimentación RA",
+  "description": "Simulador de sedimentación (clarificador, batch Kynch, decanter) con realidad aumentada sobre marcador Hiro. Mecánica de Fluidos II.",
+  "lang": "es",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090d16",
+  "theme_color": "#0f172a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
